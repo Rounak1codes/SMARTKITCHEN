@@ -22,11 +22,24 @@ def get_dashboard_overview(db: Session = Depends(get_db)) -> Dict[str, Any]:
     all_items = db.query(Item).filter(Item.is_active == True).all()
     total_items = len(all_items)
 
+    # Pre-aggregate usable stock across all active batches in 1 single SQL query
+    usable_rows = (
+        db.query(Batch.item_id, func.sum(Batch.quantity))
+        .filter(
+            Batch.status == "active",
+            Batch.quantity > 0,
+            Batch.expiry_date >= today
+        )
+        .group_by(Batch.item_id)
+        .all()
+    )
+    usable_map = {row[0]: float(row[1] or 0.0) for row in usable_rows}
+
     total_stock_value = 0.0
     low_stock_count = 0
     
     for it in all_items:
-        usable = sum(b.quantity for b in it.batches if b.status == "active" and b.quantity > 0 and b.expiry_date >= today)
+        usable = usable_map.get(it.id, 0.0)
         total_stock_value += usable * it.cost_per_unit
         if usable <= it.reorder_level:
             low_stock_count += 1
@@ -63,7 +76,7 @@ def get_dashboard_overview(db: Session = Depends(get_db)) -> Dict[str, Any]:
     category_map = {}
     for it in all_items:
         cat = it.category.title()
-        usable = sum(b.quantity for b in it.batches if b.status == "active" and b.quantity > 0 and b.expiry_date >= today)
+        usable = usable_map.get(it.id, 0.0)
         val = usable * it.cost_per_unit
         if cat not in category_map:
             category_map[cat] = {"count": 0, "value": 0.0, "usable_units": 0.0}

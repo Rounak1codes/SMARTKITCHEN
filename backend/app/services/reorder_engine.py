@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 from typing import List, Dict, Any
 from collections import defaultdict
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 
 from backend.app.models.inventory import Item, Batch
 from backend.app.models.transaction import StockTransaction
@@ -45,16 +46,51 @@ def compute_purchase_suggestions(db: Session) -> List[SupplierGroupedSuggestion]
     Suggested Qty = Forecast Demand (over Lead Time) + Safety Stock - Usable Stock
     Triggers when usable stock <= reorder_level OR forecast demand over lead time > usable stock.
     Groups results by supplier.
+    Batches queries to prevent N+1 query performance bottleneck.
     """
     today = date.today()
     items = db.query(Item).filter(Item.is_active == True).all()
 
+    # Pre-fetch usable stock for all active items in a single grouped query
+    usable_rows = (
+        db.query(Batch.item_id, func.sum(Batch.quantity))
+        .filter(
+            Batch.status == "active",
+            Batch.quantity > 0,
+            Batch.expiry_date >= today
+        )
+        .group_by(Batch.item_id)
+        .all()
+    )
+    usable_stock_map = {row[0]: float(row[1] or 0.0) for row in usable_rows}
+
+    # Pre-fetch 30-day consumption for all items in a single grouped query
+    thirty_days_ago = today - timedelta(days=30)
+    tx_rows = (
+        db.query(StockTransaction.item_id, func.sum(StockTransaction.quantity))
+        .filter(
+            StockTransaction.transaction_type.in_(["issue_fefo", "issue"]),
+            StockTransaction.transaction_date >= thirty_days_ago
+        )
+        .group_by(StockTransaction.item_id)
+        .all()
+    )
+    consumption_map = {row[0]: float(row[1] or 0.0) for row in tx_rows}
+
     suggestions_by_supplier = defaultdict(list)
 
     for item in items:
-        usable_stock = get_usable_stock(db, item.id, today)
+        usable_stock = usable_stock_map.get(item.id, 0.0)
         lead_time = item.lead_time_days or 2
-        daily_rate = estimate_daily_demand(db, item.id)
+        
+        past_used = consumption_map.get(item.id, 0.0)
+        if past_used > 0:
+            daily_rate = max(1.0, past_used / 30.0)
+        elif item.reorder_level > 0:
+            daily_rate = max(1.0, item.reorder_level / 4.0)
+        else:
+            daily_rate = 5.0
+
         forecast_demand_lead_time = round(daily_rate * lead_time, 1)
 
         # Reorder trigger condition

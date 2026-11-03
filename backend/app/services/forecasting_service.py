@@ -111,6 +111,20 @@ def train_and_evaluate_models(
 
     return eval_results, eval_results, best_model_name, models_map[best_model_name]
 
+# In-memory TTL cache for expensive ML evaluations
+_FORECAST_CACHE: Dict[Tuple[int, int], Tuple[float, ForecastResponse]] = {}
+_CACHE_TTL_SECONDS = 300.0  # 5 minutes TTL
+
+def invalidate_forecast_cache(item_id: Optional[int] = None):
+    """Flushes cached ML predictions when stock transactions are committed."""
+    global _FORECAST_CACHE
+    if item_id is None:
+        _FORECAST_CACHE.clear()
+    else:
+        keys_to_del = [k for k in _FORECAST_CACHE if k[0] == item_id]
+        for k in keys_to_del:
+            _FORECAST_CACHE.pop(k, None)
+
 def forecast_item_demand(
     db: Session,
     item_id: int,
@@ -118,8 +132,15 @@ def forecast_item_demand(
 ) -> ForecastResponse:
     """
     Computes/retrieves demand forecasts for the given item across models, evaluates them,
-    and returns 7/14 day predictions.
+    and returns 7/14 day predictions. Uses 5-minute memory caching to prevent ML retraining bottleneck.
     """
+    now_ts = datetime.utcnow().timestamp()
+    cache_key = (item_id, days_ahead)
+    if cache_key in _FORECAST_CACHE:
+        cached_time, cached_res = _FORECAST_CACHE[cache_key]
+        if now_ts - cached_time < _CACHE_TTL_SECONDS:
+            return cached_res
+
     item = db.query(Item).filter(Item.id == item_id).first()
     if not item:
         raise ValueError(f"Item {item_id} not found.")
@@ -244,7 +265,7 @@ def forecast_item_demand(
     total_7d = sum(p.predicted_demand for p in forecast_points[:7])
     total_14d = sum(p.predicted_demand for p in forecast_points)
 
-    return ForecastResponse(
+    result = ForecastResponse(
         item_id=item.id,
         item_name=item.name,
         category=item.category,
@@ -257,3 +278,5 @@ def forecast_item_demand(
         is_simulated_note="Simulated Benchmark Dataset (Academic Research Context)",
         last_retrained_at=datetime.utcnow()
     )
+    _FORECAST_CACHE[cache_key] = (now_ts, result)
+    return result

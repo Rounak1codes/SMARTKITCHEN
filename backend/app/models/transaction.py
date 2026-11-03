@@ -8,8 +8,8 @@ class StockTransaction(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     transaction_type = Column(String, index=True, nullable=False)  # receive, issue_fefo, waste, adjustment
-    item_id = Column(Integer, ForeignKey("items.id"), nullable=False)
-    batch_id = Column(Integer, ForeignKey("batches.id"), nullable=True)
+    item_id = Column(Integer, ForeignKey("items.id"), nullable=False, index=True)
+    batch_id = Column(Integer, ForeignKey("batches.id"), nullable=True, index=True)
     quantity = Column(Float, nullable=False)
     unit_cost = Column(Float, default=0.0)
     total_cost = Column(Float, default=0.0)
@@ -20,7 +20,7 @@ class StockTransaction(Base):
     wastage_reason = Column(String, nullable=True)  # expired, spoiled, over_prepared, damaged, handling_loss, other
     action_notes = Column(Text, nullable=True)
     created_by = Column(String, default="system")
-    transaction_date = Column(Date, default=date.today)
+    transaction_date = Column(Date, default=date.today, index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     item = relationship("Item", back_populates="transactions")

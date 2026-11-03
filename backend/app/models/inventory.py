@@ -29,15 +29,15 @@ class Batch(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     batch_number = Column(String, index=True, nullable=False)
-    item_id = Column(Integer, ForeignKey("items.id"), nullable=False)
+    item_id = Column(Integer, ForeignKey("items.id"), nullable=False, index=True)
     quantity = Column(Float, nullable=False, default=0.0)
     initial_quantity = Column(Float, nullable=False, default=0.0)
     received_date = Column(Date, nullable=False, default=date.today)
-    expiry_date = Column(Date, nullable=False)
+    expiry_date = Column(Date, nullable=False, index=True)
     supplier = Column(String, nullable=True)
     cost_per_unit = Column(Float, nullable=False, default=0.0)
     storage_location = Column(String, nullable=True)
-    status = Column(String, default="active")  # active, exhausted, expired, quarantined
+    status = Column(String, default="active", index=True)  # active, exhausted, expired, quarantined
     created_at = Column(DateTime, default=datetime.utcnow)
 
     item = relationship("Item", back_populates="batches")

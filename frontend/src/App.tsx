@@ -1,24 +1,31 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { AppLayout } from './components/Layout/AppLayout';
 
-// Pages
-import { DashboardPage } from './pages/DashboardPage';
-import { InventoryPage } from './pages/InventoryPage';
-import { FEFOPage } from './pages/FEFOPage';
-import { ConsumptionPage } from './pages/ConsumptionPage';
-import { WastagePage } from './pages/WastagePage';
-import { MenuPage } from './pages/MenuPage';
-import { ForecastsPage } from './pages/ForecastsPage';
-import { ReordersPage } from './pages/ReordersPage';
-import { ExpiryPage } from './pages/ExpiryPage';
-import { ImpactPage } from './pages/ImpactPage';
-import { ReportsPage } from './pages/ReportsPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { LoginPage } from './pages/LoginPage';
+// Lazy-loaded route components for high performance chunking
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const InventoryPage = lazy(() => import('./pages/InventoryPage').then(m => ({ default: m.InventoryPage })));
+const FEFOPage = lazy(() => import('./pages/FEFOPage').then(m => ({ default: m.FEFOPage })));
+const ConsumptionPage = lazy(() => import('./pages/ConsumptionPage').then(m => ({ default: m.ConsumptionPage })));
+const WastagePage = lazy(() => import('./pages/WastagePage').then(m => ({ default: m.WastagePage })));
+const MenuPage = lazy(() => import('./pages/MenuPage').then(m => ({ default: m.MenuPage })));
+const ForecastsPage = lazy(() => import('./pages/ForecastsPage').then(m => ({ default: m.ForecastsPage })));
+const ReordersPage = lazy(() => import('./pages/ReordersPage').then(m => ({ default: m.ReordersPage })));
+const ExpiryPage = lazy(() => import('./pages/ExpiryPage').then(m => ({ default: m.ExpiryPage })));
+const ImpactPage = lazy(() => import('./pages/ImpactPage').then(m => ({ default: m.ImpactPage })));
+const ReportsPage = lazy(() => import('./pages/ReportsPage').then(m => ({ default: m.ReportsPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m.LoginPage })));
 
-export function App() {
+const RouteLoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-[300px] text-xs text-[#8A92A0]">
+    <div className="w-5 h-5 border-2 border-accent-500 border-t-transparent rounded-full animate-spin mr-2.5" />
+    <span>Loading...</span>
+  </div>
+);
+
+export default function App() {
   // Enforce light-only theme: clean up any legacy dark state
   useEffect(() => {
     try {
@@ -33,6 +40,7 @@ export function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             {/* Direct root entry - immediate Dashboard, login page on /login */}
             <Route path="/" element={<Navigate to="/app/dashboard" replace />} />
@@ -72,9 +80,10 @@ export function App() {
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/app/dashboard" replace />} />
           </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+        </Suspense>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 
-export default App;
+export { App };
