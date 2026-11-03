@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
-  Shield, Lock, Mail, ArrowRight, CheckCircle2, 
-  Sparkles, Layers, ArrowDownRight, Package, Clock 
+  Lock, Mail, ArrowRight, Sparkles, Layers 
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Button, Input, Card, Badge, StatusDot } from '../components/ui';
+import { Button, Input, Badge, StatusDot } from '../components/ui';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();

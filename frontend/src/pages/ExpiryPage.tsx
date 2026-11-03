@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { 
-  Clock, AlertTriangle, ArrowDownRight, Calendar, 
-  MapPin, RefreshCw, HeartHandshake, CheckCircle2, ChevronRight
+  ArrowDownRight, MapPin, RefreshCw, CheckCircle2
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { 
-  PageHeader, Card, CardHeader, CardTitle, CardDescription, 
-  CardContent, Button, Badge, StatusDot, EmptyState 
+  PageHeader, Button, Badge, StatusDot 
 } from '../components/ui';
 
 export const ExpiryPage: React.FC = () => {

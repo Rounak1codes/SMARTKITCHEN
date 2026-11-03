@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  ArrowDownRight, CheckCircle2, AlertTriangle, Clock, 
-  MapPin, RefreshCw, Printer, AlertCircle, Check 
+  CheckCircle2, MapPin, RefreshCw, Printer, AlertCircle 
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { 
   PageHeader, Card, CardHeader, CardTitle, CardDescription, 
-  CardContent, Button, Input, Select, Badge, StatusDot, Table, 
+  CardContent, Button, Input, Select, Badge, Table, 
   TableHeader, TableBody, TableRow, TableHead, TableCell, EmptyState, IngredientIcon 
 } from '../components/ui';
 

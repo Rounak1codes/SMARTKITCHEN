@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { 
-  Trash2, Download, AlertTriangle 
+  Trash2, Download 
 } from 'lucide-react';
 import { 
   ResponsiveContainer, BarChart, Bar, 

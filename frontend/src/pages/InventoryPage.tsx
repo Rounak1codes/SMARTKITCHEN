@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { 
   Package, Search, Download, Plus, ChevronDown, ChevronUp, 
@@ -35,7 +35,7 @@ export const InventoryPage: React.FC = () => {
   const [newItemCost, setNewItemCost] = useState('50');
   const [newItemSupplier, setNewItemSupplier] = useState('');
   const [newItemLocation, setNewItemLocation] = useState('');
-  const [newItemQty, setNewItemQty] = useState('25');
+  const [newItemQty] = useState('25');
 
   const fetchItems = async () => {
     try {

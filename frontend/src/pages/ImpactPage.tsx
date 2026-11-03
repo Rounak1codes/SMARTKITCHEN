@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Award, CheckCircle2, TrendingUp, Leaf, 
-  Users, DollarSign, Clock, Info, ShieldCheck, Target, HeartHandshake
+  Leaf, Info, ShieldCheck, HeartHandshake
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { 
   PageHeader, Card, CardHeader, CardTitle, CardDescription, 
-  CardContent, StatCard, Badge, StatusDot 
+  CardContent, Badge 
 } from '../components/ui';
 
 export const ImpactPage: React.FC = () => {

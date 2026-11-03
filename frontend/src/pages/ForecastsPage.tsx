@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  TrendingUp, Calendar, RefreshCw, BarChart2, CheckCircle2, 
-  HelpCircle, AlertCircle, ArrowUpRight, Award, Brain 
+  RefreshCw, CheckCircle2 
 } from 'lucide-react';
 import { 
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 

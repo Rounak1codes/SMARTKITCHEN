@@ -1,21 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Settings, Users, Shield, RefreshCw, AlertTriangle, 
-  CheckCircle2, Lock, Save 
+  RefreshCw, AlertTriangle, 
+  CheckCircle2, Save 
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { 
   PageHeader, Card, CardHeader, CardTitle, CardDescription, 
   CardContent, Button, Input, Table, TableHeader, TableBody, 
-  TableRow, TableHead, TableCell, Badge, StatusDot 
+  TableRow, TableHead, TableCell, Badge 
 } from '../components/ui';
 
 export const SettingsPage: React.FC = () => {
   const { user, canAccess } = useAuth();
-  const [settings, setSettings] = useState<Record<string, string>>({});
   const [usersList, setUsersList] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
   const [isResetting, setIsResetting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -28,7 +26,6 @@ export const SettingsPage: React.FC = () => {
   const fetchAdminData = async () => {
     try {
       const sRes = await apiFetch<Record<string, string>>('/admin/settings');
-      setSettings(sRes);
       if (sRes.lead_time_buffer_days) setLeadTime(sRes.lead_time_buffer_days);
       if (sRes.expiry_critical_window) setCriticalWindow(sRes.expiry_critical_window);
       if (sRes.expiry_warning_window) setWarningWindow(sRes.expiry_warning_window);
@@ -39,8 +36,6 @@ export const SettingsPage: React.FC = () => {
       }
     } catch (e) {
       console.error(e);
-    } finally {
-      setLoading(false);
     }
   };
 

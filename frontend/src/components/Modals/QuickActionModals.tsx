@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle, AlertTriangle, ArrowDownRight, PlusCircle, Trash2 } from 'lucide-react';
+import { X, AlertTriangle, ArrowDownRight, PlusCircle, Trash2 } from 'lucide-react';
 import { apiFetch } from '../../api/client';
 
 interface ItemOption {

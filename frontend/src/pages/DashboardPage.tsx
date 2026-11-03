@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
 import { 
-  Package, AlertTriangle, Clock, Trash2, TrendingUp, 
-  ArrowDownRight, Plus, ChevronRight, ShoppingCart, 
-  ArrowUpRight, Sparkles, Filter, CalendarDays, CheckCircle2
+  ArrowDownRight, Plus, ArrowUpRight, Sparkles, CalendarDays
 } from 'lucide-react';
 import { 
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
