@@ -1,0 +1,34 @@
+# Version control and environments
+.git/
+.gitignore
+.dockerignore
+.env
+.env.*
+!.env.example
+
+# Local databases and backups
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.backup
+
+# Python virtualenvs and caches
+python311/
+venv/
+env/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Node build artifacts and packages
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Docs, scratch, logs
+docs/
+scratch/
+*.log

@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  kitcheniq:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kitcheniq-app
+    ports:
+      - "8000:8000"
+    environment:
+      - PROJECT_NAME=KitchenIQ — Smart Kitchen Inventory Management System
+      - SECRET_KEY=${SECRET_KEY}
+      - DATABASE_URL=sqlite:///./kitcheniq.db
+    volumes:
+      - kitcheniq_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  kitcheniq_data:
