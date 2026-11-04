@@ -25,8 +25,21 @@ def scheduled_daily_scan():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: ensure tables exist and start scheduler
+    # Startup: ensure tables exist
     Base.metadata.create_all(bind=engine)
+
+    # Auto-seed initial demo dataset if database is newly initialized
+    db = SessionLocal()
+    try:
+        from backend.app.models.inventory import Item
+        if db.query(Item).count() == 0:
+            from backend.app.services.seed_data import seed_database
+            seed_database(db, force_reset=False)
+    except Exception as e:
+        print(f"Auto-seed check notice: {e}")
+    finally:
+        db.close()
+
     try:
         scheduler.add_job(scheduled_daily_scan, "interval", hours=24, id="daily_expiry_scan")
         scheduler.start()

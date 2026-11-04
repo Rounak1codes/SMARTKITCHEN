@@ -1,9 +1,14 @@
 .PHONY: setup dev test seed build clean
 
-PYTHON := python311/tools/python.exe
+# Detect Python executable dynamically across Windows, macOS, and Linux
+ifeq ($(OS),Windows_NT)
+    PYTHON ?= $(shell if exist .venv\Scripts\python.exe (echo .venv\Scripts\python.exe) else (if exist python311\tools\python.exe (echo python311\tools\python.exe) else (echo python)))
+else
+    PYTHON ?= $(shell if [ -f .venv/bin/python ]; then echo .venv/bin/python; else echo python3; fi)
+endif
 
 setup:
-	@echo "Installing backend dependencies..."
+	@echo "Setting up backend dependencies..."
 	$(PYTHON) -m pip install -r backend/requirements.txt
 	@echo "Installing frontend dependencies..."
 	cd frontend && npm install
@@ -19,10 +24,14 @@ test:
 
 dev:
 	@echo "Starting KitchenIQ servers..."
-	@echo "Backend will start at http://localhost:8000"
-	@echo "Frontend will start at http://localhost:5173"
-	@powershell -Command "Start-Process powershell -ArgumentList '-NoExit', '-Command', '& \"$(PYTHON)\" -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000'"
+	@echo "Backend starting on http://localhost:8000"
+	@echo "Frontend starting on http://localhost:5173"
+ifeq ($(OS),Windows_NT)
+	@powershell -Command "Start-Process powershell -ArgumentList '-NoExit', '-Command', '& \"$(PYTHON)\" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload'"
 	cd frontend && npm run dev
+else
+	@bash ./launch.sh
+endif
 
 build:
 	@echo "Building production bundles..."

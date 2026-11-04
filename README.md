@@ -53,20 +53,74 @@ A web-based intelligent system that:
 
 ## Quick Start & Running Locally
 
-### One-Command Setup & Launch
+### Prerequisites
+- **Python 3.10+**
+- **Node.js 18+** and `npm`
+
+---
+
+### Option 1: 1-Click Launch (Recommended for Any Laptop)
+
+#### Windows:
+Double-click **`launch.bat`** in the project folder.  
+*(Automatically detects/creates a Python virtual environment, installs missing dependencies, auto-seeds the SQLite database on first launch, starts both servers, and opens your browser to http://localhost:5173).*
+
+#### macOS / Linux:
 ```bash
-# 1. Setup dependencies
+chmod +x launch.sh
+./launch.sh
+```
+*(Handles virtualenv creation, installs npm dependencies, starts both services, and opens the default browser).*
+
+---
+
+### Option 2: Using Makefile
+```bash
+# 1. Setup Python & Node dependencies
 make setup
 
-# 2. Seed database with 60+ Indian institutional kitchen items & 180 days history
-make seed
-
-# 3. Run unit tests
+# 2. (Optional) Run automated unit test suite
 make test
 
-# 4. Start local development servers
+# 3. Start local development servers
 make dev
 ```
+
+---
+
+### Option 3: Manual Terminal Setup (Any OS)
+
+**1. Backend (Terminal 1):**
+```bash
+# Create and activate virtual environment
+python3 -m venv .venv
+
+# Windows:
+# .venv\Scripts\activate
+# macOS/Linux:
+# source .venv/bin/activate
+
+pip install -r backend/requirements.txt
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+*(The database automatically creates and seeds with 60 items, batches, and demo users on its first run).*
+
+**2. Frontend (Terminal 2):**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+**3. Open in Browser:** [http://localhost:5173](http://localhost:5173)
+
+---
+
+### Option 4: Docker Container
+```bash
+docker compose up --build
+```
+Access the application container at `http://localhost:8000`.
 
 ### URLs
 - **Frontend Application**: [http://localhost:5173](http://localhost:5173)
