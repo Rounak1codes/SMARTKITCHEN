@@ -24,10 +24,16 @@ RUN useradd -m -u 10001 -s /bin/bash kitcheniq
 COPY backend/requirements.txt ./backend/
 RUN pip install --no-cache-dir -r backend/requirements.txt
 
-# Copy backend application code and compiled frontend assets
+# Copy backend application code, brand assets, and compiled frontend assets
 COPY backend/ ./backend/
 COPY ml/ ./ml/
+COPY frontend/assets/brand/ ./frontend/assets/brand/
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
+
+LABEL org.opencontainers.image.title="KitchenIQ" \
+      org.opencontainers.image.description="Smart Kitchen Inventory & FEFO Dispatch" \
+      org.opencontainers.image.vendor="KitchenIQ Operations" \
+      org.opencontainers.image.icon="/brand/icon-512.png"
 
 # Setup data directory and set permissions for non-root user
 RUN mkdir -p /app/data && chown -R kitcheniq:kitcheniq /app

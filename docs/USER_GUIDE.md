@@ -1,3 +1,7 @@
+<p>
+  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="KitchenIQ" height="44" />
+</p>
+
 # KitchenIQ Operational User Guide
 
 ## Introduction

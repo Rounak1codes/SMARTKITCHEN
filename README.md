@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/assets/brand/logo-wordmark.svg" alt="KitchenIQ" height="56" />
+</p>
+
 # KitchenIQ — Smart Kitchen Inventory & Demand Forecasting System
 
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg?style=flat&logo=fastapi)](https://fastapi.tiangolo.com)
