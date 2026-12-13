@@ -1,12 +1,12 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import { 
   LayoutDashboard, Package, ArrowDownRight, Utensils, 
   Trash2, Calendar, TrendingUp, ShoppingCart, Clock, Award, 
-  FileText, Settings, ChevronLeft, ChevronRight, ChevronsUpDown,
-  Building2, Check
+  FileText, Settings, ChevronLeft, ChevronRight, Home
 } from 'lucide-react';
-import { useAuth, type UserRole } from '../../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
+import { KitchenIQLogo, KitchenIQLogoMark } from '../ui/Logo';
 
 interface Props {
   collapsed: boolean;
@@ -16,105 +16,120 @@ interface Props {
 }
 
 export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNavigate }) => {
-  const { user, role, switchDemoRole } = useAuth();
-  const [showRoleMenu, setShowRoleMenu] = useState(false);
-  const roleMenuRef = useRef<HTMLDivElement>(null);
+  const { role } = useAuth();
+  const currentRole = role || 'store_operator';
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (roleMenuRef.current && !roleMenuRef.current.contains(e.target as Node)) {
-        setShowRoleMenu(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
+  // Navigation Items per role authorization (Sentence case, consistent terminology)
   const navSections = [
     {
       title: 'Operations',
+      roles: ['administrator', 'kitchen_manager', 'store_operator'],
       items: [
-        { name: 'Dashboard', path: '/app/dashboard', icon: LayoutDashboard },
-        { name: 'Inventory Master', path: '/app/inventory', icon: Package },
-        { name: 'FEFO Engine', path: '/app/fefo', icon: ArrowDownRight },
-        { name: 'Meal Consumption', path: '/app/consumption', icon: Utensils },
-        { name: 'Wastage & Loss', path: '/app/wastage', icon: Trash2 },
+        ...(currentRole === 'store_operator'
+          ? [{ name: 'Station home', path: '/app/station', icon: Home, roles: ['store_operator'] }]
+          : [{ name: 'Dashboard', path: '/app/dashboard', icon: LayoutDashboard, roles: ['administrator', 'kitchen_manager'] }]),
+        { name: 'Inventory master', path: '/app/inventory', icon: Package, roles: ['administrator', 'kitchen_manager', 'store_operator'] },
+        { name: 'FEFO engine', path: '/app/fefo', icon: ArrowDownRight, roles: ['administrator', 'kitchen_manager', 'store_operator'] },
+        { name: 'Meal consumption', path: '/app/consumption', icon: Utensils, roles: ['administrator', 'kitchen_manager', 'store_operator'] },
+        { name: 'Wastage', path: '/app/wastage', icon: Trash2, roles: ['administrator', 'kitchen_manager', 'store_operator'] },
       ]
     },
     {
-      title: 'Planning & Supply',
+      title: 'Planning & supply',
+      roles: ['administrator', 'kitchen_manager', 'store_operator'],
       items: [
-        { name: 'Menu Planner', path: '/app/menu', icon: Calendar },
-        { name: 'Demand Forecast', path: '/app/forecasts', icon: TrendingUp },
-        { name: 'Reorder & POs', path: '/app/reorders', icon: ShoppingCart },
-        { name: 'Expiry Kanban', path: '/app/expiry', icon: Clock },
+        { name: 'Menu planner', path: '/app/menu', icon: Calendar, roles: ['administrator', 'kitchen_manager'] },
+        { name: 'Demand forecast', path: '/app/forecasts', icon: TrendingUp, roles: ['administrator', 'kitchen_manager'] },
+        { name: 'Purchase orders', path: '/app/reorders', icon: ShoppingCart, roles: ['administrator', 'kitchen_manager'] },
+        { name: 'Expiry kanban', path: '/app/expiry', icon: Clock, roles: ['administrator', 'kitchen_manager', 'store_operator'] },
       ]
     },
     {
       title: 'Administration',
+      roles: ['administrator', 'kitchen_manager'],
       items: [
-        { name: 'Evaluation Targets', path: '/app/impact', icon: Award },
-        { name: 'Reports & Export', path: '/app/reports', icon: FileText },
-        { name: 'Settings', path: '/app/settings', icon: Settings },
+        { name: 'Evaluation targets', path: '/app/impact', icon: Award, roles: ['administrator'] },
+        { name: 'Reports & export', path: '/app/reports', icon: FileText, roles: ['administrator', 'kitchen_manager'] },
+        { name: 'Settings', path: '/app/settings', icon: Settings, roles: ['administrator'] },
       ]
     }
   ];
 
-  const roleConfig: Record<UserRole, { label: string; badge: string }> = {
-    admin: { label: 'Administrator', badge: 'Admin' },
-    kitchen_manager: { label: 'Kitchen Manager', badge: 'Manager' },
-    store_staff: { label: 'Store Operator', badge: 'Staff' },
-  };
+  // Filter sections and items based on server role
+  const visibleSections = navSections
+    .map((sec) => ({
+      ...sec,
+      items: sec.items.filter((item) => item.roles.includes(currentRole)),
+    }))
+    .filter((sec) => sec.items.length > 0);
 
   return (
     <aside
-      className={`fixed top-0 left-0 z-30 h-dvh flex flex-col justify-between border-r border-[#E8E8E4] bg-white transition-all duration-200 select-none ${
+      className={`fixed top-0 left-0 z-30 h-dvh flex flex-col border-r border-[var(--glass-stroke)] bg-white/[0.42] backdrop-blur-[18px] saturate-[140%] shadow-[var(--glass-shadow)] transition-all duration-200 select-none ${
         collapsed ? 'w-16' : 'w-60'
       } ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
     >
-      {/* Top Brand & Workspace Header */}
-      <div>
-        <div className="h-14 border-b border-[#E8E8E4] flex items-center justify-between px-3.5">
-          <Link
-            to="/app/dashboard"
-            onClick={onNavigate}
-            className="flex items-center gap-2.5 min-w-0 overflow-hidden group py-1"
-          >
-            {/* Clean, well-drawn logo mark */}
-            <div className="w-7 h-7 rounded-lg bg-accent-500 text-white flex items-center justify-center flex-shrink-0 shadow-xs border border-accent-600/30">
-              <svg className="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
-              </svg>
-            </div>
-            {!collapsed && (
-              <div className="min-w-0 leading-tight">
-                <div className="text-[13px] font-semibold text-[#111827] tracking-tight truncate flex items-center gap-1.5">
-                  KitchenIQ
-                  <span className="text-xs font-medium px-1.5 py-0.2 rounded bg-[#F3F4F6] text-[#5B6472]">v2</span>
-                </div>
-                <div className="text-xs text-[#8A92A0] truncate flex items-center gap-1">
-                  <Building2 className="w-3 h-3 text-[#9CA3AF]" />
-                  <span>BMSIT&M Dining</span>
-                </div>
+      {/* Top Brand & Workspace Header (64px tall, 16px horizontal padding, hairline bottom border) */}
+      <div className="h-16 border-b border-[var(--glass-stroke)] flex items-center px-4 relative select-none flex-shrink-0">
+        {!collapsed ? (
+          <div className="flex items-center justify-between w-full">
+            <Link
+              to="/app/dashboard"
+              onClick={onNavigate}
+              className="flex items-center group rounded-lg focus-visible:outline-2 focus-visible:outline-[#5C3A28] focus-visible:outline-offset-2 transition-opacity hover:opacity-90"
+              title="KitchenIQ Dashboard"
+              aria-label="KitchenIQ"
+            >
+              <KitchenIQLogo markSize={32} wordmarkClassName="text-[18px]" />
+            </Link>
+
+            <button
+              type="button"
+              title="Collapse sidebar"
+              aria-label="Collapse sidebar"
+              onClick={onToggle}
+              className="hidden md:inline-flex w-7 h-7 rounded-lg items-center justify-center text-[#64748B] hover:text-[#0F172A] hover:bg-white/70 active:scale-95 transition-all cursor-pointer"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <div className="w-full flex items-center justify-center relative group/expand h-full">
+            <Link
+              to="/app/dashboard"
+              onClick={onNavigate}
+              className="flex items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#5C3A28] focus-visible:outline-offset-2 transition-opacity hover:opacity-90"
+              title="KitchenIQ Dashboard"
+            >
+              <KitchenIQLogoMark size={32} />
+            </Link>
+
+            {/* Expand button appears on hover over the header */}
+            <button
+              type="button"
+              title="Expand sidebar"
+              aria-label="Expand sidebar"
+              onClick={onToggle}
+              className="hidden md:flex absolute inset-0 w-full h-full items-center justify-center bg-white/80 backdrop-blur-[4px] opacity-0 group-hover/expand:opacity-100 transition-opacity text-[#0F172A] cursor-pointer"
+            >
+              <div className="w-7 h-7 rounded-lg bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-[#0F172A]">
+                <ChevronRight className="w-4 h-4" />
               </div>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Navigation Groups - cleanly occupies the freed space */}
+      <div className="flex-1 py-4 px-2 space-y-4 overflow-y-auto min-h-0">
+        {visibleSections.map((section, idx) => (
+          <React.Fragment key={idx}>
+            {idx > 0 && (
+              <div className="h-px w-full bg-gradient-to-r from-transparent via-slate-300/50 to-transparent my-2" />
             )}
-          </Link>
-
-          <button
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            onClick={onToggle}
-            className="hidden md:inline-flex p-1.5 rounded-md text-[#8A92A0] hover:text-[#111827] hover:bg-[#F3F4F6] transition-colors cursor-pointer"
-          >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
-        </div>
-
-        {/* Navigation Groups */}
-        <div className="py-4 px-2 space-y-5 overflow-y-auto max-h-[calc(100vh-130px)]">
-          {navSections.map((section, idx) => (
-            <div key={idx} className="space-y-1">
+            <div className="space-y-1">
               {!collapsed && (
-                <div className="px-2.5 pb-1.5 text-xs font-semibold uppercase tracking-wider text-[#8A92A0]">
+                <div className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6E625A]">
                   {section.title}
                 </div>
               )}
@@ -126,20 +141,23 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
                     to={item.path}
                     onClick={onNavigate}
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 h-9 rounded-md text-[13px] transition-colors group px-2.5 ${
+                      `flex items-center gap-2.5 h-9 rounded-xl text-[13px] transition-all group px-2.5 relative ${
                         isActive
-                          ? 'bg-accent-50 text-accent-700 font-semibold'
-                          : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#F3F4F6]'
+                          ? 'bg-white/95 text-[#5C3A28] font-semibold shadow-xs border border-white/95 ring-1 ring-[#5C3A28]/15 shadow-[0_0_12px_rgba(92,58,40,0.10)]'
+                          : 'text-[#5F544D] hover:text-[#1F1A17] hover:bg-white/60 border border-transparent'
                       } ${collapsed ? 'justify-center px-0' : ''}`
                     }
                     title={collapsed ? item.name : undefined}
                   >
                     {({ isActive }) => (
                       <>
+                        {isActive && (
+                          <div className="absolute left-1 top-2 bottom-2 w-1 rounded-full bg-[#5C3A28] shadow-[0_0_8px_rgba(92,58,40,0.5)]" />
+                        )}
                         <Icon className={`w-4 h-4 flex-shrink-0 ${
                           isActive
-                            ? 'text-accent-600'
-                            : 'text-[#6B7280] group-hover:text-[#111827]'
+                            ? 'text-[#5C3A28]'
+                            : 'text-[#6E625A] group-hover:text-[#1F1A17]'
                         }`} strokeWidth={1.75} />
                         {!collapsed && <span className="truncate">{item.name}</span>}
                       </>
@@ -148,75 +166,8 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
                 );
               })}
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* User Footer with Role Dropdown */}
-      <div ref={roleMenuRef} className="relative border-t border-[#E8E8E4] p-2 bg-white">
-        {/* Role Menu Popover */}
-        {showRoleMenu && (
-          <div className="absolute bottom-full left-2 right-2 mb-2 p-1.5 rounded-xl bg-white border border-[#E8E8E4] shadow-[0_4px_12px_-2px_rgba(16,24,40,0.08)] text-xs space-y-1 z-50">
-            <div className="px-2.5 py-1 text-xs font-semibold text-[#8A92A0] uppercase tracking-wider">
-              Switch Operational Role
-            </div>
-            <button
-              onClick={() => { switchDemoRole('admin'); setShowRoleMenu(false); }}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer ${
-                role === 'admin' ? 'bg-accent-50 font-semibold text-accent-700' : 'text-[#4B5563] hover:bg-[#F9FAFB]'
-              }`}
-            >
-              <span>Administrator</span>
-              {role === 'admin' && <Check className="w-3.5 h-3.5 text-accent-600" />}
-            </button>
-            <button
-              onClick={() => { switchDemoRole('manager'); setShowRoleMenu(false); }}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer ${
-                role === 'kitchen_manager' ? 'bg-accent-50 font-semibold text-accent-700' : 'text-[#4B5563] hover:bg-[#F9FAFB]'
-              }`}
-            >
-              <span>Kitchen Manager</span>
-              {role === 'kitchen_manager' && <Check className="w-3.5 h-3.5 text-accent-600" />}
-            </button>
-            <button
-              onClick={() => { switchDemoRole('staff'); setShowRoleMenu(false); }}
-              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-md text-left transition-colors cursor-pointer ${
-                role === 'store_staff' ? 'bg-accent-50 font-semibold text-accent-700' : 'text-[#4B5563] hover:bg-[#F9FAFB]'
-              }`}
-            >
-              <span>Store Operator</span>
-              {role === 'store_staff' && <Check className="w-3.5 h-3.5 text-accent-600" />}
-            </button>
-          </div>
-        )}
-
-        {/* User Card Trigger */}
-        <button
-          onClick={() => setShowRoleMenu(!showRoleMenu)}
-          className={`w-full flex items-center gap-2.5 p-2 rounded-md hover:bg-[#F3F4F6] transition-colors text-left cursor-pointer ${
-            collapsed ? 'justify-center' : 'justify-between'
-          }`}
-          title={collapsed ? `${user?.name} (${roleConfig[role]?.label})` : undefined}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-md bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB] flex items-center justify-center text-xs font-semibold flex-shrink-0">
-              {user?.name?.charAt(0) || 'U'}
-            </div>
-            {!collapsed && (
-              <div className="min-w-0 truncate leading-tight">
-                <div className="text-xs font-medium text-[#111827] truncate">
-                  {user?.name || 'Store Staff'}
-                </div>
-                <div className="text-xs text-[#5B6472] truncate">
-                  {roleConfig[role]?.badge}
-                </div>
-              </div>
-            )}
-          </div>
-          {!collapsed && (
-            <ChevronsUpDown className="w-3.5 h-3.5 text-[#8A92A0] flex-shrink-0" />
-          )}
-        </button>
+          </React.Fragment>
+        ))}
       </div>
     </aside>
   );

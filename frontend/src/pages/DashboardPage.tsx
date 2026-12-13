@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
 import { 
-  ArrowDownRight, Plus, ArrowUpRight, Sparkles, CalendarDays
+  ArrowDownRight, Plus, ArrowUpRight, Sunrise, Sun, Sunset, Moon, CalendarDays,
+  Package, IndianRupee, AlertTriangle, Clock, Trash2, TrendingUp
 } from 'lucide-react';
 import { 
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
   CartesianGrid, Tooltip 
 } from 'recharts';
 import { apiFetch } from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { 
   PageHeader, Card, CardHeader, CardTitle, CardDescription, 
   CardContent, StatCard, Badge, Button, SegmentedControl, 
@@ -24,11 +26,22 @@ const formatINR = (val: number): string => {
 };
 
 export const DashboardPage: React.FC = () => {
+  const { user } = useAuth();
   const { triggerQuickAction } = useOutletContext<{ triggerQuickAction: (action: string) => void }>();
   const [data, setData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const [consumptionRange, setConsumptionRange] = useState<'7d' | '14d' | '30d'>('7d');
   const [selectedExpiryDay, setSelectedExpiryDay] = useState<string | null>(null);
+  const [lastUpdatedTime, setLastUpdatedTime] = useState<string>('just now');
+  const [currentDate, setCurrentDate] = useState(() => new Date());
+
+  // Dynamically update time every 10 seconds so the greeting and icon stay current
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentDate(new Date());
+    }, 10000);
+    return () => clearInterval(timer);
+  }, []);
 
   // Check prefers-reduced-motion
   const prefersReducedMotion = typeof window !== 'undefined' && 
@@ -38,6 +51,9 @@ export const DashboardPage: React.FC = () => {
     try {
       const res = await apiFetch<any>('/dashboard/overview');
       setData(res);
+      const now = new Date();
+      const timeFormatted = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+      setLastUpdatedTime(`today at ${timeFormatted}`);
     } catch (e) {
       console.error(e);
     } finally {
@@ -102,6 +118,88 @@ export const DashboardPage: React.FC = () => {
     return data.fefo_picks_preview.filter((p: any) => p.expiry_date === selectedExpiryDay);
   }, [data, selectedExpiryDay]);
 
+  // User first-name greeting extraction
+  const userFirstName = useMemo(() => {
+    if (!user?.name) return '';
+    const trimmed = user.name.trim();
+    const lower = trimmed.toLowerCase();
+    const roleIdentifiers = ['system administrator', 'administrator', 'admin', 'kitchen manager', 'manager', 'store operator', 'operator', 'staff', 'user', 'chef'];
+    if (roleIdentifiers.some(r => lower === r || lower.startsWith('admin') || lower.startsWith('staff'))) {
+      return '';
+    }
+    return trimmed.split(/\s+/)[0];
+  }, [user?.name]);
+
+  // Compute time icon and briefing state tile styling dynamically according to current time
+  const briefingStatus = useMemo(() => {
+    const hour = currentDate.getHours();
+    
+    let timeGreeting = 'Good morning';
+    let TimeIcon = Sunrise;
+    let timeLabel = 'Morning shift (05:00 - 11:59)';
+
+    if (hour >= 5 && hour < 12) {
+      TimeIcon = Sunrise;
+      timeLabel = 'Morning shift (05:00 - 11:59)';
+      timeGreeting = userFirstName ? `Good morning, ${userFirstName}` : 'Good morning';
+    } else if (hour >= 12 && hour < 17) {
+      TimeIcon = Sun;
+      timeLabel = 'Afternoon shift (12:00 - 16:59)';
+      timeGreeting = userFirstName ? `Good afternoon, ${userFirstName}` : 'Good afternoon';
+    } else if (hour >= 17 && hour < 22) {
+      TimeIcon = Sunset;
+      timeLabel = 'Evening shift (17:00 - 21:59)';
+      timeGreeting = userFirstName ? `Good evening, ${userFirstName}` : 'Good evening';
+    } else {
+      TimeIcon = Moon;
+      timeLabel = 'Late night shift (22:00 - 04:59)';
+      timeGreeting = userFirstName ? `Working late, ${userFirstName}?` : 'Working late?';
+    }
+
+    const tb = data?.today_briefing;
+
+    if (!tb) {
+      return {
+        TimeIcon,
+        timeGreeting,
+        timeLabel,
+        tileClass: 'bg-emerald-500/10 border-emerald-500/25 shadow-[0_2px_8px_rgba(16,185,129,0.15)] text-[#15803D]',
+        ariaLabel: `All clear (${timeLabel})`,
+      };
+    }
+
+    const isExpired = tb.has_expired || (tb.expired_count && tb.expired_count > 0);
+    const isWarning = tb.critical_count > 0 || tb.severity === 'warning' || tb.severity === 'critical';
+
+    if (isExpired) {
+      return {
+        TimeIcon,
+        timeGreeting,
+        timeLabel,
+        tileClass: 'bg-rose-500/12 border-rose-500/30 shadow-[0_2px_10px_rgba(239,68,68,0.2)] text-[#B91C1C]',
+        ariaLabel: `Critical - expired batches detected (${timeLabel})`,
+      };
+    }
+
+    if (isWarning) {
+      return {
+        TimeIcon,
+        timeGreeting,
+        timeLabel,
+        tileClass: 'bg-amber-500/12 border-amber-500/30 shadow-[0_2px_10px_rgba(245,158,11,0.2)] text-[#B45309]',
+        ariaLabel: `Action needed - batches expiring within warning window (${timeLabel})`,
+      };
+    }
+
+    return {
+      TimeIcon,
+      timeGreeting,
+      timeLabel,
+      tileClass: 'bg-emerald-500/10 border-emerald-500/25 shadow-[0_2px_8px_rgba(16,185,129,0.15)] text-[#15803D]',
+      ariaLabel: `All clear (${timeLabel})`,
+    };
+  }, [data?.today_briefing, currentDate]);
+
   if (loading || !data) {
     return (
       <div className="space-y-7">
@@ -111,12 +209,12 @@ export const DashboardPage: React.FC = () => {
         />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 rounded-xl bg-white border border-neutral-200/80 shadow-xs animate-pulse" />
+            <div key={i} className="h-28 rounded-xl bg-white/60 border border-neutral-200/80 shadow-xs animate-pulse" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 h-80 rounded-xl bg-white border border-neutral-200/80 shadow-xs animate-pulse" />
-          <div className="h-80 rounded-xl bg-white border border-neutral-200/80 shadow-xs animate-pulse" />
+          <div className="lg:col-span-2 h-80 rounded-xl bg-white/60 border border-neutral-200/80 shadow-xs animate-pulse" />
+          <div className="h-80 rounded-xl bg-white/60 border border-neutral-200/80 shadow-xs animate-pulse" />
         </div>
       </div>
     );
@@ -124,16 +222,17 @@ export const DashboardPage: React.FC = () => {
 
   const { kpis, alerts_feed, charts, today_briefing } = data;
   const expiryTimeline = charts?.expiry_timeline || [];
+  const categoryColors = ['#0D9488', '#2563EB', '#D97706', '#E11D48', '#7C3AED', '#64748B'];
 
   return (
     <div className="space-y-7">
-      {/* Compact B2B Page Header */}
+      {/* Compact B2B Page Header with Live Status Line */}
       <PageHeader
         title="Dashboard"
-        description="Central dining inventory, FEFO priority dispatch queue, and consumption metrics"
+        description={`Main kitchen & central store • Last updated ${lastUpdatedTime}`}
         badge={
-          <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-neutral-100 text-neutral-700 border border-neutral-200/80">
-            480 Diners
+          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/75 text-[#5F544D] border border-[#5F544D]/30 shadow-xs tabular-nums">
+            480 diners
           </span>
         }
         primaryAction={
@@ -143,7 +242,7 @@ export const DashboardPage: React.FC = () => {
             icon={<Plus className="w-4 h-4" />}
             onClick={() => triggerQuickAction('receive_stock')}
           >
-            Receive Stock
+            Receive stock
           </Button>
         }
         secondaryActions={
@@ -153,80 +252,115 @@ export const DashboardPage: React.FC = () => {
             icon={<ArrowDownRight className="w-4 h-4" />}
             onClick={() => triggerQuickAction('fefo_issue')}
           >
-            Issue Stock
+            Issue stock
           </Button>
         }
       />
 
-      {/* Today's Operational Briefing Card */}
+      {/* Today's Operational Briefing Card (Warm Tinted Glass) */}
       {today_briefing && (
-        <div className="p-4 rounded-xl border border-neutral-200/90 bg-white shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-accent-50 text-accent-700 border border-accent-100 flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0">
-              <Sparkles className="w-4 h-4" />
+        <div className="relative overflow-hidden p-5 rounded-2xl border border-[#C26432]/25 bg-[rgba(255,190,150,0.14)] backdrop-blur-[18px] saturate-[140%] shadow-[0_8px_24px_rgba(194,100,50,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Fine line grid in right corner fading left */}
+          <div 
+            className="absolute right-0 top-0 bottom-0 w-80 pointer-events-none opacity-25 bg-[linear-gradient(to_right,rgba(194,100,50,0.2)_1px,transparent_1px),linear-gradient(to_bottom,rgba(194,100,50,0.2)_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(to_left,black_20%,transparent_90%)]" 
+          />
+          {/* Subtle pot & steam watermark from master logo at 5% opacity partly cropped */}
+          <svg
+            aria-hidden="true"
+            className="absolute -right-6 -bottom-10 w-44 h-44 pointer-events-none opacity-[0.05] text-[#7c4d2e]"
+            viewBox="0 0 110 110"
+            fill="currentColor"
+          >
+            <path d="M30 60H80V72Q80 84 68 84H42Q30 84 30 72Z" />
+            <rect x="27" y="54" width="56" height="8" rx="4" />
+            <rect x="19" y="62" width="9" height="5" rx="2.5" />
+            <rect x="82" y="62" width="9" height="5" rx="2.5" />
+            <path d="M43 46Q39 40 43 34Q47 28 43 22M55 46Q51 40 55 34Q59 28 55 22M67 46Q63 40 67 34Q71 28 67 22"
+              fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+          </svg>
+
+          <div className="flex items-start sm:items-center gap-3.5 min-w-0 relative z-10">
+            {/* 40px frosted tile with 12px radius, tinted by state with Lucide time icon (20px, stroke width 1.75) */}
+            <div 
+              className={`w-10 h-10 rounded-xl ${briefingStatus.tileClass} flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0 backdrop-blur-[8px] border transition-all duration-300`}
+              role="img"
+              aria-label={briefingStatus.ariaLabel}
+              title={briefingStatus.timeLabel}
+            >
+              <briefingStatus.TimeIcon className="w-5 h-5 stroke-[1.75] transition-transform duration-300" />
             </div>
-            <div className="space-y-0.5">
+            <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-neutral-900">Today's Operational Briefing</span>
+                <span className="font-display text-[15px] font-semibold text-[#1F1A17] tracking-tight">
+                  {briefingStatus.timeGreeting}
+                </span>
                 {today_briefing.critical_count > 0 && (
-                  <Badge status="critical">{today_briefing.critical_count} batches critical</Badge>
+                  <Badge status="critical">
+                    <span className="tabular-nums">{today_briefing.critical_count}</span> batches critical
+                  </Badge>
                 )}
               </div>
-              <p className="text-xs text-neutral-600 leading-relaxed font-normal">
+              <p className="text-xs text-[#5F544D] leading-relaxed font-normal">
                 {today_briefing.sentence}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto">
+          <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto relative z-10">
             <Button
               variant="secondary"
               size="sm"
               icon={<ArrowDownRight className="w-3.5 h-3.5" />}
               onClick={() => triggerQuickAction('fefo_issue')}
             >
-              Execute Issue
+              {today_briefing.action_label || 'Issue 54 kg Paneer'}
             </Button>
           </div>
         </div>
       )}
 
-      {/* 6-Stat KPI Strip */}
+      {/* 6-Stat KPI Strip (Frosted Glass with corner glows and sparklines) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
         <StatCard
-          label="Active Catalog"
+          label="Active catalog"
           value={kpis.total_items}
           secondaryText="Tracked store items"
+          ghostIcon={<Package className="w-14 h-14" strokeWidth={1.5} />}
         />
         <StatCard
-          label="Stock Valuation"
+          label="Stock valuation"
           value={formatINR(kpis.stock_value_inr)}
           secondaryText="Usable batch stock"
+          ghostIcon={<IndianRupee className="w-14 h-14" strokeWidth={1.5} />}
         />
         <StatCard
-          label="Low Stock Items"
+          label="Low stock items"
           value={kpis.low_stock_items}
           unit="items"
           statusDot={kpis.low_stock_items > 0 ? 'warning' : 'healthy'}
           secondaryText="Below safety buffer"
+          ghostIcon={<AlertTriangle className="w-14 h-14" strokeWidth={1.5} />}
         />
         <StatCard
-          label="Expiring in 7 Days"
+          label="Expiring in 7 days"
           value={kpis.expiring_in_7_days}
           unit="batches"
           statusDot={kpis.expiring_in_7_days > 0 ? 'critical' : 'healthy'}
           secondaryText="FEFO priority queue"
+          ghostIcon={<Clock className="w-14 h-14" strokeWidth={1.5} />}
         />
         <StatCard
-          label="Monthly Wastage"
+          label="Monthly wastage"
           value={formatINR(kpis.wastage_cost_month_inr)}
-          delta={{ value: '12%', trend: 'down' }}
-          secondaryText="Past 30d logged loss"
+          delta={{ value: '12%', trend: 'down', invertColor: true }}
+          secondaryText="30-day logged wastage"
+          ghostIcon={<Trash2 className="w-14 h-14" strokeWidth={1.5} />}
         />
         <StatCard
-          label="Forecast Accuracy"
+          label="Forecast accuracy"
           value={`${kpis.forecast_accuracy_pct}%`}
-          delta={{ value: 'WAPE', trend: 'neutral' }}
-          secondaryText="Random Forest • 7D"
+          delta={{ value: kpis.forecast_delta_pct || '+1.8%', trend: 'up' }}
+          secondaryText="7-day forecast vs actual"
+          ghostIcon={<TrendingUp className="w-14 h-14" strokeWidth={1.5} />}
         />
       </div>
 
@@ -235,11 +369,11 @@ export const DashboardPage: React.FC = () => {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between w-full">
             <div className="flex items-center gap-2.5">
-              <CalendarDays className="w-4 h-4 text-neutral-500" />
+              <CalendarDays className="w-4 h-4 text-[#6E625A]" />
               <div>
-                <CardTitle>14-Day Batch Expiry Timeline</CardTitle>
-                <CardDescription className="text-xs mt-0.5">
-                  Projected batch expiration dates and loss values at risk. Click any day to filter the pick queue below.
+                <CardTitle>14-day batch expiry timeline</CardTitle>
+                <CardDescription className="text-xs mt-0.5 text-[#6E625A]">
+                  Projected batch expiry dates and values at risk. Click any day to filter the pick queue below.
                 </CardDescription>
               </div>
             </div>
@@ -248,9 +382,9 @@ export const DashboardPage: React.FC = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => setSelectedExpiryDay(null)}
-                className="text-xs text-neutral-600 hover:text-neutral-900"
+                className="text-xs text-[#5F544D] hover:text-[#1F1A17]"
               >
-                Clear Day Filter
+                Clear filter
               </Button>
             )}
           </div>
@@ -261,35 +395,36 @@ export const DashboardPage: React.FC = () => {
               const count = item.batches_count || 0;
               const isSelected = selectedExpiryDay === item.iso_date;
 
-              // Soft tint intensity based on batch count
-              let tileBg = 'bg-neutral-50/70 text-neutral-500 border-neutral-200/70 hover:bg-neutral-100/70';
+              let tileClass = 'bg-white/10 text-[#6E625A] border border-[rgba(194,100,50,0.14)] hover:bg-white/30 backdrop-blur-[6px]';
               if (count > 0 && count <= 2) {
-                tileBg = 'bg-amber-50/80 text-amber-900 border-amber-200/80 hover:bg-amber-100/80';
-              } else if (count > 2) {
-                tileBg = 'bg-rose-50/80 text-rose-900 border-rose-200/90 hover:bg-rose-100/80';
+                tileClass = 'bg-white/70 text-[#1F1A17] border border-amber-400/40 shadow-[0_2px_10px_rgba(180,83,9,0.12)] hover:bg-white/85 backdrop-blur-[14px]';
+              } else if (count > 2 && count <= 5) {
+                tileClass = 'bg-white/75 text-[#1F1A17] border border-amber-500/50 shadow-[0_4px_14px_rgba(180,83,9,0.18)] hover:bg-white/90 backdrop-blur-[14px]';
+              } else if (count > 5) {
+                tileClass = 'bg-white/80 text-[#1F1A17] border border-rose-500/50 shadow-[0_6px_18px_rgba(185,28,28,0.20)] hover:bg-white/95 backdrop-blur-[14px]';
               }
 
               return (
                 <button
                   key={idx}
                   onClick={() => setSelectedExpiryDay(isSelected ? null : item.iso_date)}
-                  className={`p-2 rounded-lg border text-center transition-all cursor-pointer flex flex-col justify-between items-center min-h-[72px] ${tileBg} ${
-                    isSelected ? 'ring-2 ring-accent-600 border-accent-600 shadow-xs' : ''
+                  className={`p-2 rounded-xl border text-center transition-all cursor-pointer flex flex-col justify-between items-center min-h-[72px] ${tileClass} ${
+                    isSelected ? 'ring-2 ring-[#5C3A28] border-[#5C3A28] shadow-[0_0_14px_rgba(92,58,40,0.28)]' : ''
                   }`}
                   title={`${item.date}: ${count} batches expiring, ₹${Math.round(item.risk_value || 0).toLocaleString('en-IN')} risk`}
                 >
-                  <span className="text-xs text-neutral-500 uppercase tracking-wider font-medium">
+                  <span className="text-[11px] text-[#6E625A] uppercase tracking-wider font-medium">
                     {item.day_name || item.date?.slice(0, 3)}
                   </span>
-                  <span className="text-sm font-semibold tabular-nums text-neutral-900 my-0.5">
+                  <span className="text-sm font-semibold tabular-nums text-[#1F1A17] my-0.5">
                     {item.day_number || item.date?.slice(-2)}
                   </span>
                   {count > 0 ? (
-                    <span className="text-xs font-semibold px-1.5 py-0.2 rounded-full bg-white/80 border border-neutral-200/60 tabular-nums">
-                      {count}b
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-white/90 border border-[rgba(194,100,50,0.20)] tabular-nums shadow-xs text-[#1F1A17] whitespace-nowrap">
+                      {count} {count === 1 ? 'batch' : 'batches'}
                     </span>
                   ) : (
-                    <span className="text-xs text-neutral-400">0</span>
+                    <span className="text-xs text-[#6E625A] font-normal select-none">–</span>
                   )}
                 </button>
               );
@@ -304,8 +439,8 @@ export const DashboardPage: React.FC = () => {
         <Card className="lg:col-span-2 flex flex-col justify-between">
           <CardHeader>
             <div>
-              <CardTitle>Daily Consumption Trend</CardTitle>
-              <CardDescription className="text-xs mt-0.5">Daily inventory cost (INR) consumed across dining sessions</CardDescription>
+              <CardTitle>Daily consumption trend</CardTitle>
+              <CardDescription className="text-xs mt-0.5 text-[#6E625A]">Daily inventory cost (INR) consumed across dining sessions</CardDescription>
             </div>
             <div className="flex items-center gap-2.5">
               <SegmentedControl
@@ -320,7 +455,7 @@ export const DashboardPage: React.FC = () => {
               />
               <Link to="/app/consumption">
                 <Button variant="ghost" size="sm" icon={<ArrowUpRight className="w-3.5 h-3.5" />}>
-                  Ledger
+                  View ledger
                 </Button>
               </Link>
             </div>
@@ -331,32 +466,34 @@ export const DashboardPage: React.FC = () => {
                 <AreaChart data={filteredConsumption} margin={{ top: 12, right: 12, left: -14, bottom: 0 }}>
                   <defs>
                     <linearGradient id="consumptionFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2F5BEA" stopOpacity={0.08} />
-                      <stop offset="100%" stopColor="#2F5BEA" stopOpacity={0.0} />
+                      <stop offset="0%" stopColor="rgba(168,122,94,0.22)" />
+                      <stop offset="100%" stopColor="rgba(168,122,94,0.0)" />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F1F3" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(194,100,50,0.15)" strokeOpacity={0.06} />
                   <XAxis 
                     dataKey="date" 
-                    tick={{ fontSize: 11, fill: '#6B7280' }} 
-                    axisLine={{ stroke: '#E5E7EB' }}
+                    tick={{ fontSize: 11, fill: '#5F544D' }} 
+                    axisLine={{ stroke: 'rgba(194,100,50,0.25)' }}
                     tickLine={false}
                   />
                   <YAxis 
-                    tick={{ fontSize: 11, fill: '#6B7280' }} 
+                    tick={{ fontSize: 11, fill: '#5F544D' }} 
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(val) => `₹${Math.round(val / 1000)}k`}
                   />
                   <Tooltip 
                     contentStyle={{ 
-                      backgroundColor: '#FFFFFF', 
-                      borderRadius: '8px', 
-                      border: '1px solid #E5E7EB', 
-                      color: '#111827', 
+                      backgroundColor: 'rgba(255, 255, 255, 0.85)', 
+                      backdropFilter: 'blur(16px)',
+                      WebkitBackdropFilter: 'blur(16px)',
+                      borderRadius: '12px', 
+                      border: '1px solid #85553C', 
+                      color: '#1F1A17', 
                       fontSize: '12px',
                       padding: '8px 12px',
-                      boxShadow: '0 4px 12px -2px rgba(16, 24, 40, 0.08)',
+                      boxShadow: '0 8px 24px rgba(92, 58, 40, 0.12), 0 1px 2px rgba(59, 34, 22, 0.05)',
                     }}
                     formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Consumption']}
                   />
@@ -365,11 +502,19 @@ export const DashboardPage: React.FC = () => {
                     animationDuration={400}
                     type="monotone" 
                     dataKey="cost" 
-                    stroke="#2F5BEA" 
+                    stroke="#5C3A28" 
                     strokeWidth={2} 
                     strokeLinecap="round"
                     fillOpacity={1} 
-                    fill="url(#consumptionFill)" 
+                    fill="url(#consumptionFill)"
+                    dot={(props: any) =>
+                      props.index === filteredConsumption.length - 1 ? (
+                        <g key="caramel-dot">
+                          <circle cx={props.cx} cy={props.cy} r={7} fill="rgba(201,163,140,0.40)" />
+                          <circle cx={props.cx} cy={props.cy} r={3.5} fill="#5C3A28" stroke="#FFFFFF" strokeWidth={1.5} />
+                        </g>
+                      ) : <g key={`dot-${props.index}`} />
+                    }
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -381,36 +526,39 @@ export const DashboardPage: React.FC = () => {
         <Card className="flex flex-col justify-between">
           <CardHeader>
             <div>
-              <CardTitle>Stock by Category</CardTitle>
-              <CardDescription className="text-xs mt-0.5">Valuation spread across storage categories</CardDescription>
+              <CardTitle>Stock by category</CardTitle>
+              <CardDescription className="text-xs mt-0.5 text-[#6E625A]">Valuation spread across storage categories</CardDescription>
             </div>
             <Link to="/app/inventory">
               <Button variant="ghost" size="sm" icon={<ArrowUpRight className="w-3.5 h-3.5" />}>
-                Catalog
+                View catalog
               </Button>
             </Link>
           </CardHeader>
           <CardContent className="space-y-4 pt-2 flex-1 flex flex-col justify-around">
-            {categoryBreakdown.map((cat: any) => (
+            {categoryBreakdown.map((cat: any, idx: number) => (
               <div key={cat.name} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="capitalize font-medium text-neutral-800">
+                  <span className="capitalize font-medium text-[#1F1A17]">
                     {cat.name}
                   </span>
                   <div className="flex items-center gap-2.5">
-                    <span className="font-semibold text-neutral-900 tabular-nums">
+                    <span className="font-semibold text-[#1F1A17] tabular-nums">
                       {formatINR(cat.value)}
                     </span>
-                    <span className="text-neutral-500 text-xs tabular-nums w-8 text-right">
+                    <span className="text-[#6E625A] text-xs tabular-nums w-8 text-right font-normal">
                       {cat.percentage}%
                     </span>
                   </div>
                 </div>
-                {/* Clean proportion track with accent fill */}
-                <div className="h-1.5 w-full bg-neutral-100 rounded-full overflow-hidden">
+                {/* Clean proportion track with balanced category color */}
+                <div className="h-1.5 w-full bg-[rgba(194,100,50,0.12)] rounded-full overflow-hidden">
                   <div 
-                    className="h-full bg-accent-500 rounded-full transition-all duration-300"
-                    style={{ width: `${Math.min(cat.percentage, 100)}%` }}
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{ 
+                      width: `${Math.min(cat.percentage, 100)}%`,
+                      backgroundColor: categoryColors[idx % categoryColors.length]
+                    }}
                   />
                 </div>
               </div>
@@ -427,12 +575,12 @@ export const DashboardPage: React.FC = () => {
             <div className="flex items-center justify-between w-full">
               <div>
                 <CardTitle>
-                  {selectedExpiryDay ? `FEFO Queue: Expiring ${selectedExpiryDay}` : "Today's FEFO Pick Queue"}
+                  {selectedExpiryDay ? `FEFO queue: expiring ${selectedExpiryDay}` : "Today's FEFO pick queue"}
                 </CardTitle>
-                <CardDescription className="text-xs mt-0.5">
+                <CardDescription className="text-xs mt-0.5 text-[#6E625A]">
                   {selectedExpiryDay 
                     ? `Showing ${displayedFefoPicks.length} batch(es) due on selected calendar date`
-                    : "First-Expired, First-Out sequence prioritized for dining preparation"
+                    : "First-expired, first-out sequence prioritized for dining preparation"
                   }
                 </CardDescription>
               </div>
@@ -444,12 +592,12 @@ export const DashboardPage: React.FC = () => {
                     onClick={() => setSelectedExpiryDay(null)}
                     className="text-xs"
                   >
-                    Show All
+                    Show all
                   </Button>
                 )}
                 <Link to="/app/fefo">
                   <Button variant="ghost" size="sm" icon={<ArrowUpRight className="w-3.5 h-3.5" />}>
-                    Open Engine
+                    Open engine
                   </Button>
                 </Link>
               </div>
@@ -457,23 +605,23 @@ export const DashboardPage: React.FC = () => {
           </CardHeader>
           <CardContent className="p-0">
             {displayedFefoPicks.length === 0 ? (
-              <div className="py-12 text-center text-xs text-neutral-400 font-medium">
+              <div className="py-12 text-center text-xs text-[#6E625A] font-medium">
                 No batches expiring on the selected day.
               </div>
             ) : (
-              <div className="divide-y divide-neutral-100">
+              <div className="divide-y divide-[rgba(194,100,50,0.10)]">
                 {displayedFefoPicks.map((pick: any, idx: number) => {
                   const isUrgent = pick.days_left <= 3;
                   return (
-                    <div key={idx} className="p-4 flex items-center justify-between hover:bg-neutral-50/80 transition-colors">
+                    <div key={idx} className="p-4 flex items-center justify-between hover:bg-white/50 transition-colors">
                       <div className="flex items-center gap-3.5 min-w-0">
                         <IngredientIcon name={pick.item_name} category={pick.category} size="md" />
                         <div className="min-w-0 space-y-0.5">
-                          <div className="text-xs font-semibold text-neutral-900 truncate">
+                          <div className="text-xs font-semibold text-[#1F1A17] truncate">
                             {pick.item_name}
                           </div>
-                          <div className="text-xs text-neutral-500 flex items-center gap-2">
-                            <span className="font-mono px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 border border-neutral-200/60">
+                          <div className="text-xs text-[#5F544D] flex items-center gap-2">
+                            <span className="font-mono px-1.5 py-0.2 rounded bg-white/75 text-[#5F544D] border border-[rgba(194,100,50,0.15)] tabular-nums">
                               #{pick.batch_number}
                             </span>
                             <span>•</span>
@@ -484,15 +632,15 @@ export const DashboardPage: React.FC = () => {
 
                       <div className="flex items-center gap-4 text-right flex-shrink-0">
                         <div>
-                          <div className="text-xs font-semibold text-neutral-900 tabular-nums">
+                          <div className="text-xs font-semibold text-[#1F1A17] tabular-nums">
                             {pick.quantity} {pick.unit}
                           </div>
-                          <div className="text-xs text-neutral-500">
+                          <div className="text-xs text-[#6E625A] font-normal">
                             Available
                           </div>
                         </div>
                         <Badge status={isUrgent ? 'critical' : 'warning'}>
-                          {pick.days_left}d left
+                          <span className="tabular-nums">{pick.days_left}d</span> left
                         </Badge>
                       </div>
                     </div>
@@ -507,8 +655,8 @@ export const DashboardPage: React.FC = () => {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>System Alerts</CardTitle>
-              <CardDescription className="text-xs mt-0.5">Active triggers and operational warnings</CardDescription>
+              <CardTitle>System alerts</CardTitle>
+              <CardDescription className="text-xs mt-0.5 text-[#6E625A]">Active triggers and operational warnings</CardDescription>
             </div>
             <Link to="/app/settings">
               <Button variant="ghost" size="sm" icon={<ArrowUpRight className="w-3.5 h-3.5" />}>
@@ -517,19 +665,19 @@ export const DashboardPage: React.FC = () => {
             </Link>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="divide-y divide-neutral-100 max-h-80 overflow-y-auto">
+            <div className="divide-y divide-[rgba(194,100,50,0.10)] max-h-80 overflow-y-auto">
               {alerts_feed?.slice(0, 5).map((a: any) => (
-                <div key={a.id} className="p-4 space-y-1 hover:bg-neutral-50/80 transition-colors">
+                <div key={a.id} className="p-4 space-y-1 hover:bg-white/50 transition-colors">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-neutral-900 flex items-center gap-2 truncate">
+                    <span className="font-medium text-[#1F1A17] flex items-center gap-2 truncate">
                       <StatusDot status={a.severity === 'critical' ? 'critical' : 'warning'} />
                       <span className="truncate">{a.title}</span>
                     </span>
-                    <span className="text-xs text-neutral-400 tabular-nums flex-shrink-0 ml-2">
+                    <span className="text-xs text-[#6E625A] tabular-nums flex-shrink-0 ml-2">
                       {a.time_ago}
                     </span>
                   </div>
-                  <p className="text-xs text-neutral-600 leading-relaxed line-clamp-2 pl-4">
+                  <p className="text-xs text-[#5F544D] leading-relaxed line-clamp-2 pl-4">
                     {a.message}
                   </p>
                 </div>

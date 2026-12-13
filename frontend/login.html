@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KitchenIQ — Sign in to your station</title>
   <meta name="description" content="KitchenIQ — Smart kitchen inventory and FEFO (First-Expired, First-Out) dispatch system for institutional dining halls." />
+  <meta name="theme-color" content="#7c4d2e" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta property="og:title" content="KitchenIQ — Sign in to your station" />
+  <meta property="og:description" content="Smart Kitchen Inventory &amp; FEFO Dispatch" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="/og-image.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/og-image.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -884,19 +897,15 @@
     <!-- Brand Header -->
     <header class="brand-header">
       <div class="brand-lockup">
-        <!-- 48px SVG Logo Mark: Brown gradient with white K leaf-arm -->
-        <svg class="brand-logo-mark" viewBox="0 0 32 32" width="48" height="48" role="img" aria-label="KitchenIQ Logo">
-          <defs>
-            <linearGradient id="kiq-brand-grad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#8a5a44" />
-              <stop offset="100%" stop-color="#3e2518" />
-            </linearGradient>
-          </defs>
-          <rect width="32" height="32" rx="9" fill="url(#kiq-brand-grad)" />
-          <rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill="none" stroke="#ffffff" stroke-opacity="0.25" />
-          <path d="M11 8v16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
-          <path d="M14.2 18.6 21.6 24" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
-          <path d="M13.6 17.2C12.6 10.6 17.4 6.2 24.2 6.6 24.6 13.6 20.4 18.6 13.6 17.2Z" fill="#ffffff" />
+        <!-- 48px SVG Logo Mark: KitchenIQ master cooking pot with steam -->
+        <svg class="brand-logo-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110" width="48" height="48" role="img" aria-label="KitchenIQ">
+          <rect width="110" height="110" rx="26" fill="#7c4d2e"/>
+          <path d="M30 60H80V72Q80 84 68 84H42Q30 84 30 72Z" fill="#fbf3e8"/>
+          <rect x="27" y="54" width="56" height="8" rx="4" fill="#fbf3e8"/>
+          <rect x="19" y="62" width="9" height="5" rx="2.5" fill="#fbf3e8"/>
+          <rect x="82" y="62" width="9" height="5" rx="2.5" fill="#fbf3e8"/>
+          <path d="M43 46Q39 40 43 34Q47 28 43 22M55 46Q51 40 55 34Q59 28 55 22M67 46Q63 40 67 34Q71 28 67 22"
+                fill="none" stroke="#f5af65" stroke-width="4" stroke-linecap="round"/>
         </svg>
 
         <!-- Wordmark: Outfit font, 32px, bold, tight letter spacing -->
@@ -1209,6 +1218,16 @@
     (function () {
       'use strict';
 
+      // Backend Route Configuration
+      const CONFIG = {
+        API_BASE_URL: '/api/v1',
+        LOGIN_ENDPOINT: '/api/v1/auth/login',
+        ME_ENDPOINT: '/api/v1/auth/me',
+        DASHBOARD_PATH: '/app/dashboard',
+        STATION_PATH: '/app/station',
+        SIGNUP_PATH: '/signup'
+      };
+
       // Elements
       const form = document.getElementById('loginForm');
       const emailInput = document.getElementById('emailInput');
@@ -1373,41 +1392,40 @@
           </svg>
         `;
 
-        /* ======================================================================
-           TODO: BACKEND AUTHENTICATION INTEGRATION
-           ----------------------------------------------------------------------
-           Example implementation:
-           fetch('/api/v1/auth/login', {
-             method: 'POST',
-             headers: { 'Content-Type': 'application/json' },
-             body: JSON.stringify({
-               email: payload.email,
-               password: payload.password,
-               remember_me: payload.rememberMe
-             })
-           })
-           .then(res => {
-             if (!res.ok) throw new Error('Authentication failed');
-             return res.json();
-           })
-           .then(data => {
-             // Store station session token and redirect to /app/dashboard
-             window.location.href = '/app/dashboard';
-           })
-           .catch(err => {
-             submitBtn.disabled = false;
-             submitBtn.innerHTML = originalBtnHTML;
-             emailErrorText.textContent = 'Invalid credentials. Please contact your shift manager.';
-             groupEmail.classList.add('has-error');
-           });
-           ====================================================================== */
-
-        setTimeout(function () {
-          alert('Validation successful!\n\nPayload logged to developer console.\n(See TODO in source code to hook up backend endpoint).');
+        fetch(CONFIG.LOGIN_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({
+            email: payload.email.toLowerCase(),
+            password: payload.password,
+            remember_me: payload.rememberMe
+          })
+        })
+        .then(function (res) {
+          return res.json().catch(function () { return {}; }).then(function (data) {
+            if (!res.ok) {
+              throw new Error(data.detail || 'Invalid credentials. Please contact your shift manager.');
+            }
+            return data;
+          });
+        })
+        .then(function (data) {
+          if (data.access_token) {
+            try {
+              sessionStorage.setItem('kitcheniq_session_token', data.access_token);
+            } catch (err) {}
+          }
+          var role = (data.role || '').toLowerCase();
+          window.location.href = role === 'store_operator' ? CONFIG.STATION_PATH : CONFIG.DASHBOARD_PATH;
+        })
+        .catch(function (err) {
           submitBtn.disabled = false;
           submitBtn.style.opacity = '1';
           submitBtn.innerHTML = originalBtnHTML;
-        }, 800);
+          emailErrorText.textContent = err.message || 'Authentication failed. Check your credentials.';
+          groupEmail.classList.add('has-error');
+        });
       });
 
       // ------------------------------------------------------------------------
