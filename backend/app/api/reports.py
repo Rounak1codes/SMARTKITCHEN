@@ -11,11 +11,17 @@ from backend.app.core.database import get_db
 from backend.app.models.inventory import Item, Batch
 from backend.app.models.transaction import StockTransaction
 from backend.app.models.purchase_order import PurchaseOrder
+from backend.app.api.deps import require_manager_or_admin
+from backend.app.models.user import User
+from backend.app.services.brand_assets import get_master_logo_svg
 
 router = APIRouter(prefix="/reports", tags=["Reports & Exports"])
 
 @router.get("/stock/csv")
-def export_stock_report_csv(db: Session = Depends(get_db)):
+def export_stock_report_csv(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     today = date.today()
     items = db.query(Item).filter(Item.is_active == True).all()
 
@@ -45,7 +51,11 @@ def export_stock_report_csv(db: Session = Depends(get_db)):
     )
 
 @router.get("/wastage/csv")
-def export_wastage_report_csv(days: int = 60, db: Session = Depends(get_db)):
+def export_wastage_report_csv(
+    days: int = 60,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     today = date.today()
     since_date = today - timedelta(days=days)
     txs = db.query(StockTransaction).filter(
@@ -74,7 +84,11 @@ def export_wastage_report_csv(days: int = 60, db: Session = Depends(get_db)):
     )
 
 @router.get("/consumption/csv")
-def export_consumption_report_csv(days: int = 30, db: Session = Depends(get_db)):
+def export_consumption_report_csv(
+    days: int = 30,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     today = date.today()
     since_date = today - timedelta(days=days)
     txs = db.query(StockTransaction).filter(
@@ -103,7 +117,11 @@ def export_consumption_report_csv(days: int = 30, db: Session = Depends(get_db))
     )
 
 @router.get("/print-view", response_class=HTMLResponse)
-def print_view_report(report_type: str = "stock", db: Session = Depends(get_db)):
+def print_view_report(
+    report_type: str = "stock",
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     """Clean printable HTML report with institutional styling."""
     today = date.today()
     if report_type == "stock":
@@ -130,32 +148,44 @@ def print_view_report(report_type: str = "stock", db: Session = Depends(get_db))
         rows_html = "<tr><td colspan='5' style='padding: 12px; text-align: center;'>Select a specific report category.</td></tr>"
         summary_info = "Generated from KitchenIQ System"
 
+    logo_svg = get_master_logo_svg().replace("<svg ", '<svg width="36" height="36" style="display:block;flex-shrink:0;" ', 1)
+
     return f"""
     <!DOCTYPE html>
     <html>
     <head>
         <title>{title} — KitchenIQ</title>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="theme-color" content="#7c4d2e" />
         <style>
-            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 40px; color: #1e293b; }}
-            .header {{ border-bottom: 2px solid #0f382a; padding-bottom: 12px; margin-bottom: 24px; }}
-            .brand {{ font-size: 24px; font-weight: 700; color: #0f382a; }}
-            .meta {{ font-size: 13px; color: #64748b; margin-top: 4px; }}
+            body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 40px; color: #3b2415; }}
+            .header {{ border-bottom: 2px solid #7c4d2e; padding-bottom: 12px; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; }}
+            .brand {{ font-size: 24px; font-weight: 700; color: #3b2415; }}
+            .brand span {{ color: #7c4d2e; font-weight: 800; }}
+            .meta {{ font-size: 13px; color: #726257; margin-top: 2px; }}
             table {{ width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }}
-            th {{ background: #f8fafc; padding: 10px 8px; text-align: left; border-bottom: 2px solid #cbd5e1; }}
+            th {{ background: #fbf3e8; padding: 10px 8px; text-align: left; border-bottom: 2px solid #e0c8b8; }}
             @media print {{
-                body {{ margin: 15mm; }}
+                body {{ margin: 15mm; color: #000000; }}
+                .header {{ border-bottom-color: #000000; }}
+                .brand, .brand span {{ color: #000000; }}
+                th {{ background: #f3f4f6; }}
                 button {{ display: none; }}
             }}
         </style>
     </head>
     <body>
         <div class="header">
-            <div class="brand">KitchenIQ — Institutional Dining System</div>
-            <div class="meta">BMSIT&M Hostel & Dining Complex | Dept. of CSBS | Date: {today.strftime('%d %B %Y')}</div>
+            {logo_svg}
+            <div>
+                <div class="brand">Kitchen<span>IQ</span> — Institutional Dining System</div>
+                <div class="meta">BMSIT&M Hostel & Dining Complex | Dept. of CSBS | Date: {today.strftime('%d %B %Y')}</div>
+            </div>
         </div>
         <h2>{title}</h2>
         <p>{summary_info}</p>
-        <button onclick="window.print()" style="padding: 8px 16px; background: #0f382a; color: white; border: none; border-radius: 6px; cursor: pointer;">Print / Save to PDF</button>
+        <button onclick="window.print()" style="padding: 8px 16px; background: #7c4d2e; color: white; border: none; border-radius: 6px; cursor: pointer;">Print / Save to PDF</button>
         <table>
             <thead>
                 <tr>
