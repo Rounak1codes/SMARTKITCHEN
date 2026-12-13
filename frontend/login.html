@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KitchenIQ — Sign in to your station</title>
+  <meta name="description" content="KitchenIQ — Smart kitchen inventory and FEFO (First-Expired, First-Out) dispatch system for institutional dining halls." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       CSS RESET & DESIGN TOKENS
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      /* Brand Palette */
+      --espresso-900: #23140c;
+      --espresso-800: #3b2415;
+      --espresso-700: #4a2c1a;
+      --espresso-600: #5c3721;
+      --espresso-500: #6b4226;
+      --espresso-primary: #7c4d2e;
+      --espresso-hover: #8f5834;
+      --amber-gold: #c9843f;
+      --amber-light: #f5af65;
+      --sage-green: #7d9681;
+      --terracotta: #d97757;
+
+      /* Neutrals & Surfaces */
+      --cream-light: #fbf3e8;
+      --cream-mid: #f6e8d5;
+      --cream-sand: #efdcc4;
+      --text-main: #3b2415;
+      --text-muted: #726257;
+      --text-subtle: #8a786d;
+      --error-color: #b91c1c;
+      --error-bg: rgba(254, 242, 242, 0.85);
+
+      /* Glassmorphism Tokens */
+      --glass-card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.64) 0%, rgba(255, 255, 255, 0.36) 100%);
+      --glass-card-border: rgba(255, 255, 255, 0.85);
+      --glass-input-bg: rgba(255, 255, 255, 0.55);
+      --glass-input-border: rgba(124, 77, 46, 0.18);
+      --glass-input-focus-bg: rgba(255, 255, 255, 0.92);
+
+      /* Typography */
+      --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      color: var(--text-main);
+      background-color: var(--cream-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ==========================================================================
+       WARM BACKDROP & FLOATING ORBS
+       ========================================================================== */
+    .backdrop-container {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 70% 60% at 8% 12%, rgba(201, 132, 63, 0.28), transparent 70%),
+        radial-gradient(ellipse 65% 55% at 92% 16%, rgba(125, 150, 129, 0.26), transparent 70%),
+        radial-gradient(ellipse 80% 60% at 50% 95%, rgba(217, 119, 87, 0.22), transparent 70%),
+        linear-gradient(180deg, var(--cream-light) 0%, var(--cream-sand) 100%);
+    }
+
+    /* Faint Brown Grid with radial edge vignette fade */
+    .backdrop-grid {
+      position: absolute;
+      inset: 0;
+      background-size: 28px 28px;
+      background-image:
+        radial-gradient(circle 1px at center, rgba(124, 77, 46, 0.11) 1px, transparent 1px);
+      mask-image: radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 95%);
+      -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 50%, black 35%, transparent 95%);
+    }
+
+    /* Floating Amber & Sage Colored Orbs */
+    .floating-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(75px);
+      opacity: 0.65;
+      will-change: transform;
+    }
+
+    .orb-amber {
+      width: 380px;
+      height: 380px;
+      background: radial-gradient(circle, rgba(201, 132, 63, 0.65) 0%, rgba(245, 175, 101, 0.3) 70%, transparent 100%);
+      top: 15%;
+      left: calc(50% - 320px);
+      animation: floatAmber 18s ease-in-out infinite alternate;
+    }
+
+    .orb-sage {
+      width: 360px;
+      height: 360px;
+      background: radial-gradient(circle, rgba(125, 150, 129, 0.65) 0%, rgba(162, 186, 166, 0.3) 70%, transparent 100%);
+      bottom: 12%;
+      right: calc(50% - 310px);
+      animation: floatSage 22s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatAmber {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(45px, 60px) scale(1.08); }
+      100% { transform: translate(-30px, 95px) scale(0.96); }
+    }
+
+    @keyframes floatSage {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-50px, -45px) scale(1.1); }
+      100% { transform: translate(25px, -80px) scale(0.94); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orb-amber, .orb-sage {
+        animation: none !important;
+      }
+    }
+
+    /* ==========================================================================
+       PAGE STRUCTURE & WRAPPER
+       ========================================================================== */
+    .page-wrapper {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: auto 0;
+    }
+
+    /* ==========================================================================
+       BRAND HEADER (Logo + Wordmark + Tagline)
+       ========================================================================== */
+    .brand-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 24px;
+      user-select: none;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 6px;
+    }
+
+    .brand-logo-mark {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      display: block;
+      filter: drop-shadow(0 4px 10px rgba(59, 36, 21, 0.18));
+      transition: transform 0.25s ease;
+    }
+
+    .brand-lockup:hover .brand-logo-mark {
+      transform: scale(1.03);
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      display: flex;
+      align-items: baseline;
+    }
+
+    .brand-wordmark .word-kitchen {
+      color: var(--espresso-800);
+      font-weight: 700;
+    }
+
+    .brand-wordmark .word-iq {
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--amber-gold) 0%, var(--espresso-primary) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-left: 1px;
+    }
+
+    .brand-tagline {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-subtle);
+      letter-spacing: -0.01em;
+    }
+
+    /* ==========================================================================
+       GLASSMORPHISM SIGN-IN CARD
+       ========================================================================== */
+    .glass-card {
+      width: 100%;
+      background: var(--glass-card-bg);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid var(--glass-card-border);
+      border-radius: 24px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 rgba(124, 77, 46, 0.05),
+        0 20px 50px rgba(92, 58, 40, 0.12),
+        0 6px 18px rgba(92, 58, 40, 0.06);
+      padding: 34px 32px 30px;
+      transition: box-shadow 0.25s ease;
+    }
+
+    @media (max-width: 480px) {
+      .glass-card {
+        padding: 28px 22px 24px;
+        border-radius: 20px;
+      }
+    }
+
+    .card-title-group {
+      text-align: left;
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--espresso-800);
+      line-height: 1.25;
+      margin-bottom: 6px;
+    }
+
+    .card-subtext {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       FORM CONTROLS & INPUTS
+       ========================================================================== */
+    .signin-form {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .input-field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .input-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--espresso-700);
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon-lead {
+      position: absolute;
+      left: 16px;
+      width: 18px;
+      height: 18px;
+      color: var(--text-subtle);
+      pointer-events: none;
+      transition: color 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .form-input {
+      width: 100%;
+      height: 50px;
+      padding: 0 44px 0 46px;
+      font-family: var(--font-body);
+      font-size: 14px;
+      color: var(--espresso-900);
+      background: var(--glass-input-bg);
+      border: 1px solid var(--glass-input-border);
+      border-radius: 12px;
+      outline: none;
+      box-shadow: inset 0 1px 2px rgba(92, 58, 40, 0.04);
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .form-input::placeholder {
+      color: #9c897d;
+      opacity: 0.9;
+    }
+
+    .form-input:hover {
+      background: rgba(255, 255, 255, 0.75);
+      border-color: rgba(124, 77, 46, 0.28);
+    }
+
+    .form-input:focus {
+      background: var(--glass-input-focus-bg);
+      border-color: var(--espresso-primary);
+      box-shadow:
+        0 0 0 3px rgba(124, 77, 46, 0.22),
+        inset 0 1px 2px rgba(92, 58, 40, 0.05);
+    }
+
+    .input-field-group:focus-within .input-icon-lead {
+      color: var(--espresso-primary);
+    }
+
+    /* Password Show/Hide Toggle */
+    .btn-toggle-password {
+      position: absolute;
+      right: 12px;
+      background: transparent;
+      border: none;
+      padding: 6px;
+      border-radius: 8px;
+      color: var(--text-subtle);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn-toggle-password:hover {
+      color: var(--espresso-primary);
+      background: rgba(124, 77, 46, 0.08);
+    }
+
+    .btn-toggle-password:focus-visible {
+      outline: 2px solid var(--espresso-primary);
+      outline-offset: 1px;
+    }
+
+    /* Error States */
+    .input-field-group.has-error .form-input {
+      border-color: var(--error-color);
+      background: var(--error-bg);
+    }
+
+    .input-field-group.has-error .form-input:focus {
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.2);
+    }
+
+    .inline-error-msg {
+      display: none;
+      font-size: 11.5px;
+      color: var(--error-color);
+      font-weight: 500;
+      margin-top: 2px;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .input-field-group.has-error .inline-error-msg {
+      display: flex;
+    }
+
+    /* ==========================================================================
+       CHECKBOXES (Remember Me & Terms)
+       ========================================================================== */
+    .checkbox-container {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      position: relative;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .custom-checkbox-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .custom-checkbox-box {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      margin-top: 1.5px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1.5px solid var(--glass-input-border);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .custom-checkbox-box svg {
+      width: 12px;
+      height: 12px;
+      stroke: #ffffff;
+      stroke-width: 2.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .checkbox-container:hover .custom-checkbox-box {
+      border-color: var(--espresso-primary);
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .custom-checkbox-input:focus-visible + .custom-checkbox-box {
+      box-shadow: 0 0 0 3px rgba(124, 77, 46, 0.25);
+      border-color: var(--espresso-primary);
+    }
+
+    .custom-checkbox-input:checked + .custom-checkbox-box {
+      background: var(--espresso-primary);
+      border-color: var(--espresso-primary);
+    }
+
+    .custom-checkbox-input:checked + .custom-checkbox-box svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .checkbox-label-text {
+      font-size: 13px;
+      color: var(--text-main);
+      line-height: 1.4;
+    }
+
+    .checkbox-label-text a {
+      color: var(--espresso-primary);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      text-decoration-thickness: 1px;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .checkbox-label-text a:hover {
+      color: var(--espresso-800);
+      text-decoration-thickness: 1.5px;
+    }
+
+    .checkbox-label-text a:focus-visible {
+      outline: 2px solid var(--espresso-primary);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    /* Terms Error State */
+    .terms-group.has-error .custom-checkbox-box {
+      border-color: var(--error-color);
+      background: var(--error-bg);
+    }
+
+    .terms-group.has-error .inline-error-msg {
+      display: flex;
+      margin-left: 28px;
+    }
+
+    /* ==========================================================================
+       PRIMARY SUBMIT BUTTON
+       ========================================================================== */
+    .btn-submit {
+      width: 100%;
+      height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(180deg, #7c4d2e 0%, #6b4226 100%);
+      color: #ffffff;
+      font-family: var(--font-body);
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(107, 66, 38, 0.35);
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+      position: relative;
+      margin-top: 4px;
+    }
+
+    .btn-submit:hover {
+      background: linear-gradient(180deg, #8a5533 0%, #754829 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(107, 66, 38, 0.42);
+    }
+
+    .btn-submit:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 8px rgba(107, 66, 38, 0.3);
+    }
+
+    .btn-submit:focus-visible {
+      outline: 3px solid rgba(124, 77, 46, 0.35);
+      outline-offset: 2px;
+    }
+
+    .btn-submit svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      transition: transform 0.2s ease;
+    }
+
+    .btn-submit:hover svg {
+      transform: translateX(3px);
+    }
+
+    /* ==========================================================================
+       DIVIDER & SIGN UP LINK
+       ========================================================================== */
+    .card-divider {
+      position: relative;
+      width: 100%;
+      height: 1px;
+      background: rgba(124, 77, 46, 0.15);
+      margin: 20px 0 16px;
+    }
+
+    .signup-row {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .signup-link {
+      color: var(--espresso-primary);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      margin-left: 4px;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .signup-link:hover {
+      color: var(--espresso-800);
+    }
+
+    .signup-link:focus-visible {
+      outline: 2px solid var(--espresso-primary);
+      outline-offset: 2px;
+      border-radius: 2px;
+    }
+
+    /* Small Monitoring Disclaimer Note */
+    .security-notice {
+      margin-top: 18px;
+      padding: 10px 12px;
+      background: rgba(124, 77, 46, 0.05);
+      border: 1px solid rgba(124, 77, 46, 0.08);
+      border-radius: 10px;
+      font-size: 11.5px;
+      color: var(--text-subtle);
+      line-height: 1.45;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .security-notice svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      color: var(--espresso-primary);
+    }
+
+    /* ==========================================================================
+       FOOTER
+       ========================================================================== */
+    .page-footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-subtle);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+
+    .footer-link-btn {
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.15s ease;
+    }
+
+    .footer-link-btn:hover {
+      color: var(--espresso-800);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .footer-link-btn:focus-visible {
+      outline: 2px solid var(--espresso-primary);
+      outline-offset: 1px;
+    }
+
+    .footer-divider {
+      color: rgba(124, 77, 46, 0.3);
+      user-select: none;
+    }
+
+    .footer-copy {
+      font-size: 11.5px;
+      color: #928174;
+    }
+
+    /* ==========================================================================
+       ACCESSIBLE MODALS (Terms, Privacy, Support)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(35, 20, 12, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+
+    .modal-overlay.is-active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 600px;
+      max-height: 85vh;
+      background: #ffffff;
+      border: 1px solid rgba(124, 77, 46, 0.15);
+      border-radius: 20px;
+      box-shadow:
+        0 24px 60px rgba(35, 20, 12, 0.25),
+        0 8px 24px rgba(35, 20, 12, 0.15);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .modal-overlay.is-active .modal-dialog {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid rgba(124, 77, 46, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fbf5ee;
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--espresso-800);
+      letter-spacing: -0.01em;
+    }
+
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .modal-close-btn:hover {
+      background: rgba(124, 77, 46, 0.1);
+      color: var(--espresso-900);
+    }
+
+    .modal-close-btn:focus-visible {
+      outline: 2px solid var(--espresso-primary);
+      outline-offset: 1px;
+    }
+
+    .modal-body {
+      padding: 22px 24px;
+      overflow-y: auto;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--espresso-800);
+    }
+
+    .modal-body h4 {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--espresso-700);
+      margin: 18px 0 6px;
+    }
+
+    .modal-body h4:first-child {
+      margin-top: 0;
+    }
+
+    .modal-body p {
+      margin-bottom: 12px;
+      color: #55443a;
+    }
+
+    .modal-body ul {
+      margin-left: 20px;
+      margin-bottom: 12px;
+      color: #55443a;
+    }
+
+    .modal-body li {
+      margin-bottom: 4px;
+    }
+
+    .modal-footer {
+      padding: 14px 24px;
+      border-top: 1px solid rgba(124, 77, 46, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      background: #fbf5ee;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary {
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(124, 77, 46, 0.22);
+      background: #ffffff;
+      color: var(--espresso-800);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #f6e8d5;
+      border-color: rgba(124, 77, 46, 0.35);
+    }
+
+    .btn-secondary:focus-visible {
+      outline: 2px solid var(--espresso-primary);
+      outline-offset: 1px;
+    }
+
+    .btn-modal-agree {
+      padding: 8px 22px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: linear-gradient(180deg, #7c4d2e 0%, #6b4226 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(107, 66, 38, 0.25);
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-modal-agree:hover {
+      background: linear-gradient(180deg, #8a5533 0%, #754829 100%);
+      transform: translateY(-1px);
+    }
+
+    .btn-modal-agree:focus-visible {
+      outline: 2px solid var(--espresso-primary);
+      outline-offset: 1px;
+    }
+
+    /* Scrollbar styling */
+    .modal-body::-webkit-scrollbar {
+      width: 6px;
+    }
+    .modal-body::-webkit-scrollbar-track {
+      background: rgba(124, 77, 46, 0.05);
+    }
+    .modal-body::-webkit-scrollbar-thumb {
+      background: rgba(124, 77, 46, 0.25);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Layer: Glows, Subtle Grid, and Animated Blurred Orbs -->
+  <div class="backdrop-container" aria-hidden="true">
+    <div class="backdrop-grid"></div>
+    <div class="floating-orb orb-amber"></div>
+    <div class="floating-orb orb-sage"></div>
+  </div>
+
+  <!-- Main Centered Layout -->
+  <main class="page-wrapper" role="main">
+
+    <!-- Brand Header -->
+    <header class="brand-header">
+      <div class="brand-lockup">
+        <!-- 48px SVG Logo Mark: Brown gradient with white K leaf-arm -->
+        <svg class="brand-logo-mark" viewBox="0 0 32 32" width="48" height="48" role="img" aria-label="KitchenIQ Logo">
+          <defs>
+            <linearGradient id="kiq-brand-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#8a5a44" />
+              <stop offset="100%" stop-color="#3e2518" />
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="9" fill="url(#kiq-brand-grad)" />
+          <rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill="none" stroke="#ffffff" stroke-opacity="0.25" />
+          <path d="M11 8v16" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M14.2 18.6 21.6 24" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M13.6 17.2C12.6 10.6 17.4 6.2 24.2 6.6 24.6 13.6 20.4 18.6 13.6 17.2Z" fill="#ffffff" />
+        </svg>
+
+        <!-- Wordmark: Outfit font, 32px, bold, tight letter spacing -->
+        <h1 class="brand-wordmark">
+          <span class="word-kitchen">Kitchen</span><span class="word-iq">IQ</span>
+        </h1>
+      </div>
+      <p class="brand-tagline">Smart Kitchen Inventory &amp; FEFO Dispatch</p>
+    </header>
+
+    <!-- Glassmorphism Card -->
+    <section class="glass-card" aria-labelledby="card-heading">
+      <div class="card-title-group">
+        <h2 id="card-heading" class="card-title">Sign in to your station</h2>
+        <p class="card-subtext">Enter your credentials to access inventory, recipes, and shift telemetry.</p>
+      </div>
+
+      <form id="loginForm" class="signin-form" novalidate>
+        
+        <!-- 1. Staff Email Address -->
+        <div class="input-field-group" id="groupEmail">
+          <label for="emailInput" class="input-label">Staff Email Address</label>
+          <div class="input-wrapper">
+            <span class="input-icon-lead" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+                <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg>
+            </span>
+            <input
+              type="email"
+              id="emailInput"
+              name="email"
+              class="form-input"
+              placeholder="e.g. manager@kitcheniq.edu"
+              autocomplete="email"
+              required
+              aria-describedby="emailError"
+            />
+          </div>
+          <div class="inline-error-msg" id="emailError" role="alert">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" x2="12" y1="8" y2="12"></line>
+              <line x1="12" x2="12.01" y1="16" y2="16"></line>
+            </svg>
+            <span id="emailErrorText">Please enter a valid staff email address.</span>
+          </div>
+        </div>
+
+        <!-- 2. Password -->
+        <div class="input-field-group" id="groupPassword">
+          <label for="passwordInput" class="input-label">Password</label>
+          <div class="input-wrapper">
+            <span class="input-icon-lead" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </span>
+            <input
+              type="password"
+              id="passwordInput"
+              name="password"
+              class="form-input"
+              placeholder="••••••••••••"
+              autocomplete="current-password"
+              required
+              aria-describedby="passwordError"
+            />
+            <button
+              type="button"
+              id="btnTogglePassword"
+              class="btn-toggle-password"
+              aria-label="Show password"
+              title="Show password"
+            >
+              <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+          <div class="inline-error-msg" id="passwordError" role="alert">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" x2="12" y1="8" y2="12"></line>
+              <line x1="12" x2="12.01" y1="16" y2="16"></line>
+            </svg>
+            <span>Password is required to sign in.</span>
+          </div>
+        </div>
+
+        <!-- 3. Checkbox: Remember me -->
+        <label class="checkbox-container">
+          <input type="checkbox" id="rememberMeInput" name="remember" class="custom-checkbox-input" />
+          <span class="custom-checkbox-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </span>
+          <span class="checkbox-label-text">Remember me on this terminal</span>
+        </label>
+
+        <!-- 4. REQUIRED Checkbox: Terms & Conditions and Privacy Policy -->
+        <div class="terms-group" id="groupTerms">
+          <label class="checkbox-container">
+            <input type="checkbox" id="termsInput" name="terms" class="custom-checkbox-input" required aria-describedby="termsError" />
+            <span class="custom-checkbox-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </span>
+            <span class="checkbox-label-text">
+              I agree to the <a href="#terms" id="openTermsLink">Terms &amp; Conditions</a> and acknowledge the <a href="#privacy" id="openPrivacyLink">Privacy Policy</a>.
+            </span>
+          </label>
+          <div class="inline-error-msg" id="termsError" role="alert">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" x2="12" y1="8" y2="12"></line>
+              <line x1="12" x2="12.01" y1="16" y2="16"></line>
+            </svg>
+            <span>You must accept the Terms &amp; Conditions to sign in.</span>
+          </div>
+        </div>
+
+        <!-- 5. Full-width Sign In Button -->
+        <button type="submit" id="submitBtn" class="btn-submit">
+          <span>Sign In</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+
+        <!-- 6. Divider & Request Account -->
+        <div class="card-divider" role="separator" aria-hidden="true"></div>
+
+        <div class="signup-row">
+          <span>Need a station account?</span>
+          <a href="#request-access" id="requestAccessLink" class="signup-link">Request access / Sign up</a>
+        </div>
+
+        <!-- 7. Security & Telemetry Notice -->
+        <div class="security-notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          <span>Access is restricted to authorized staff. Activity on this system may be monitored and logged.</span>
+        </div>
+
+      </form>
+    </section>
+
+    <!-- Small Footer Below Card -->
+    <footer class="page-footer">
+      <nav class="footer-links" aria-label="Legal and Support Links">
+        <button type="button" class="footer-link-btn" id="footerTermsBtn">Terms &amp; Conditions</button>
+        <span class="footer-divider" aria-hidden="true">•</span>
+        <button type="button" class="footer-link-btn" id="footerPrivacyBtn">Privacy Policy</button>
+        <span class="footer-divider" aria-hidden="true">•</span>
+        <button type="button" class="footer-link-btn" id="footerSupportBtn">Support</button>
+      </nav>
+      <div class="footer-copy">&copy; 2026 KitchenIQ. All rights reserved.</div>
+    </footer>
+
+  </main>
+
+  <!-- ==========================================================================
+       MODAL 1: TERMS & CONDITIONS
+       ========================================================================== -->
+  <div class="modal-overlay" id="termsModal" role="dialog" aria-modal="true" aria-labelledby="termsModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="termsModalTitle" class="modal-title">Terms &amp; Conditions</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="termsModal" aria-label="Close Terms &amp; Conditions">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" tabindex="0">
+        <h4>1. Acceptance of Terms</h4>
+        <p>By authenticating into KitchenIQ, accessing terminal sessions, or recording inventory transactions, you affirm that you are an authorized dining service employee or administrator and agree to abide by these Terms &amp; Conditions.</p>
+
+        <h4>2. Authorized Institutional Use</h4>
+        <p>KitchenIQ is licensed exclusively for internal food service management, recipe planning, inventory auditing, and FEFO (First-Expired, First-Out) operations across designated dining complexes and storage bays.</p>
+
+        <h4>3. Account Credentials &amp; Terminal Security</h4>
+        <p>Staff members are individually responsible for maintaining the confidentiality of their credentials. Sharing pin codes, passwords, or leaving active terminal sessions unattended is strictly prohibited under institutional audit rules.</p>
+
+        <h4>4. Acceptable Use Policy</h4>
+        <p>Users must not introduce malicious scripts, spoof barcode/lot identities, falsify expiry records, or disrupt automated reordering and waste telemetry.</p>
+
+        <h4>5. Food Safety &amp; Data Accuracy</h4>
+        <p>KitchenIQ provides algorithmic guidance for FEFO pick lists, expiry forecasts, and temperature thresholds. Kitchen operators must conduct standard sensory checks, physical seal validations, and HACCP compliance checks prior to food preparation.</p>
+
+        <h4>6. System Telemetry &amp; Activity Monitoring</h4>
+        <p>All dispatch authorizations, inventory adjustments, wastage logs, and override commands are cryptographically linked to active staff identities and time-stamped for regulatory compliance.</p>
+
+        <h4>7. Intellectual Property</h4>
+        <p>All algorithms, optimization models, user interface designs, and documentation comprising KitchenIQ remain the proprietary intellectual property of KitchenIQ Systems.</p>
+
+        <h4>8. Service Availability &amp; Scheduled Maintenance</h4>
+        <p>While designed for 24/7 kitchen operations, periodic telemetry syncs or maintenance may occur. Critical offline station fallbacks remain active during network interruptions.</p>
+
+        <h4>9. Limitation of Liability</h4>
+        <p>KitchenIQ is an operational decision-support tool. Institutional dining management maintains final authority over kitchen hygiene, food storage handling, and dispatch practices.</p>
+
+        <h4>10. Suspension &amp; Termination</h4>
+        <p>Facility administrators reserve the right to suspend or revoke station credentials immediately upon detection of policy violations or role reassignments.</p>
+
+        <h4>11. Amendments to Terms</h4>
+        <p>Terms may be periodically revised to incorporate updated food safety guidelines and software enhancements. Continued usage indicates concurrence with revisions.</p>
+
+        <h4>12. Contact Information</h4>
+        <p>For questions regarding terms or station compliance policies, contact <strong>compliance@kitcheniq.edu</strong> or your facility dining director.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-close-modal="termsModal">Close</button>
+        <button type="button" class="btn-modal-agree" id="btnAgreeTerms">I Agree</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 2: PRIVACY POLICY
+       ========================================================================== -->
+  <div class="modal-overlay" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="privacyModalTitle" class="modal-title">Privacy Policy</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="privacyModal" aria-label="Close Privacy Policy">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" tabindex="0">
+        <h4>1. Information We Collect</h4>
+        <p>KitchenIQ gathers operational data to manage inventory flows, including:</p>
+        <ul>
+          <li>Staff identity: Name, organizational email, role classification, and terminal station ID.</li>
+          <li>Operational telemetry: Timestamped stock receipts, FEFO allocations, wastage logs, and inspection notes.</li>
+          <li>Device details: Terminal browser headers, local network station IP, and session duration.</li>
+        </ul>
+
+        <h4>2. How Information is Used</h4>
+        <p>Collected telemetry is utilized strictly for institutional kitchen administration:</p>
+        <ul>
+          <li>Optimizing perishable food stock rotation via FEFO automated routing.</li>
+          <li>Auditing dining hall food wastage and compliance with institutional sustainability targets.</li>
+          <li>Generating accurate demand forecasts and automatic vendor purchase suggestions.</li>
+          <li>Preventing unauthorized stock removal or discrepancies.</li>
+        </ul>
+
+        <h4>3. Information Sharing &amp; Third Parties</h4>
+        <p>Personal and operational kitchen data is never commercialized. Data is shared exclusively with integrated food suppliers for automated purchase order fulfillment upon management approval.</p>
+
+        <h4>4. Cookies &amp; Local Storage</h4>
+        <p>We use session tokens stored in secure, HttpOnly-equivalent browser storage to preserve terminal credentials, offline queue caches, and shift preferences across kitchen station reloads.</p>
+
+        <h4>5. Security &amp; Data Retention</h4>
+        <p>All communications are encrypted using TLS 1.3. Shift logs and access audit trails are retained in accordance with institutional regulatory standards (typically 7 years for food traceability).</p>
+
+        <h4>6. User Rights &amp; Oversight</h4>
+        <p>Authorized personnel may request an export of their logged shift transactions or request credential revisions through their facility's kitchen system administrator.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-close-modal="privacyModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 3: SUPPORT
+       ========================================================================== -->
+  <div class="modal-overlay" id="supportModal" role="dialog" aria-modal="true" aria-labelledby="supportModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="supportModalTitle" class="modal-title">KitchenIQ Station Support</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="supportModal" aria-label="Close Support Modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" tabindex="0">
+        <h4>Dining Hall Technical Helpdesk</h4>
+        <p>If you encounter station connectivity issues, barcode reader sync errors, or need password resets, assistance is available through our dedicated support channels:</p>
+        
+        <p><strong>Emergency Shift Hotline:</strong> +1 (800) 555-KIQ-HELP<br>
+        <strong>Internal Extension:</strong> x4480 (Central Dining Helpdesk)<br>
+        <strong>Email Support:</strong> <a href="mailto:support@kitcheniq.edu" style="color: var(--espresso-primary); font-weight: 600;">support@kitcheniq.edu</a><br>
+        <strong>Hours:</strong> 5:00 AM – 11:30 PM (Covers Breakfast, Lunch, and Dinner Shifts)</p>
+
+        <h4>Station Hardware &amp; Scanner Help</h4>
+        <p>For uncalibrated scales or Bluetooth barcode scanners, please notify your shift supervisor or refer to the Station Recovery Handbook stored in the manager's station drawer.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" data-close-modal="supportModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       VANILLA JAVASCRIPT LOGIC
+       ========================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Elements
+      const form = document.getElementById('loginForm');
+      const emailInput = document.getElementById('emailInput');
+      const passwordInput = document.getElementById('passwordInput');
+      const termsInput = document.getElementById('termsInput');
+      const rememberMeInput = document.getElementById('rememberMeInput');
+      const submitBtn = document.getElementById('submitBtn');
+
+      const groupEmail = document.getElementById('groupEmail');
+      const groupPassword = document.getElementById('groupPassword');
+      const groupTerms = document.getElementById('groupTerms');
+      const emailErrorText = document.getElementById('emailErrorText');
+
+      const btnTogglePassword = document.getElementById('btnTogglePassword');
+      const eyeIcon = document.getElementById('eyeIcon');
+
+      // Modals
+      const termsModal = document.getElementById('termsModal');
+      const privacyModal = document.getElementById('privacyModal');
+      const supportModal = document.getElementById('supportModal');
+      const btnAgreeTerms = document.getElementById('btnAgreeTerms');
+
+      // Modal Triggers
+      const openTermsLink = document.getElementById('openTermsLink');
+      const openPrivacyLink = document.getElementById('openPrivacyLink');
+      const footerTermsBtn = document.getElementById('footerTermsBtn');
+      const footerPrivacyBtn = document.getElementById('footerPrivacyBtn');
+      const footerSupportBtn = document.getElementById('footerSupportBtn');
+      const requestAccessLink = document.getElementById('requestAccessLink');
+
+      let lastFocusedElement = null;
+
+      // ------------------------------------------------------------------------
+      // 1. Password Visibility Toggle
+      // ------------------------------------------------------------------------
+      btnTogglePassword.addEventListener('click', function () {
+        const isPassword = passwordInput.getAttribute('type') === 'password';
+        if (isPassword) {
+          passwordInput.setAttribute('type', 'text');
+          btnTogglePassword.setAttribute('aria-label', 'Hide password');
+          btnTogglePassword.setAttribute('title', 'Hide password');
+          // Eye Off Icon
+          eyeIcon.innerHTML = `
+            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path>
+            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path>
+            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path>
+            <line x1="2" y1="2" x2="22" y2="22"></line>
+          `;
+        } else {
+          passwordInput.setAttribute('type', 'password');
+          btnTogglePassword.setAttribute('aria-label', 'Show password');
+          btnTogglePassword.setAttribute('title', 'Show password');
+          // Standard Eye Icon
+          eyeIcon.innerHTML = `
+            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          `;
+        }
+      });
+
+      // ------------------------------------------------------------------------
+      // 2. Client-side Form Validation
+      // ------------------------------------------------------------------------
+      function validateEmail(email) {
+        // Standard robust RFC-5322 compliant regex for web email validation
+        const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+        return emailRegex.test(email.trim());
+      }
+
+      function checkEmail() {
+        const val = emailInput.value.trim();
+        if (!val) {
+          emailErrorText.textContent = 'Staff email address is required.';
+          groupEmail.classList.add('has-error');
+          return false;
+        } else if (!validateEmail(val)) {
+          emailErrorText.textContent = 'Please enter a valid email format (e.g. manager@kitcheniq.edu).';
+          groupEmail.classList.add('has-error');
+          return false;
+        } else {
+          groupEmail.classList.remove('has-error');
+          return true;
+        }
+      }
+
+      function checkPassword() {
+        const val = passwordInput.value;
+        if (!val || val.length === 0) {
+          groupPassword.classList.add('has-error');
+          return false;
+        } else {
+          groupPassword.classList.remove('has-error');
+          return true;
+        }
+      }
+
+      function checkTerms() {
+        if (!termsInput.checked) {
+          groupTerms.classList.add('has-error');
+          return false;
+        } else {
+          groupTerms.classList.remove('has-error');
+          return true;
+        }
+      }
+
+      // Real-time error clearance on input
+      emailInput.addEventListener('input', function () {
+        if (groupEmail.classList.contains('has-error')) checkEmail();
+      });
+
+      passwordInput.addEventListener('input', function () {
+        if (groupPassword.classList.contains('has-error')) checkPassword();
+      });
+
+      termsInput.addEventListener('change', function () {
+        if (groupTerms.classList.contains('has-error')) checkTerms();
+      });
+
+      // Form submission handler
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        const isEmailValid = checkEmail();
+        const isPasswordValid = checkPassword();
+        const areTermsAccepted = checkTerms();
+
+        if (!isEmailValid) {
+          emailInput.focus();
+          return;
+        }
+
+        if (!isPasswordValid) {
+          passwordInput.focus();
+          return;
+        }
+
+        if (!areTermsAccepted) {
+          termsInput.focus();
+          return;
+        }
+
+        // All validations passed
+        const payload = {
+          email: emailInput.value.trim(),
+          password: passwordInput.value,
+          rememberMe: rememberMeInput.checked,
+          termsAccepted: true,
+          timestamp: new Date().toISOString()
+        };
+
+        console.log('KitchenIQ Authentication Payload Validated:', payload);
+
+        // Visual submit state
+        const originalBtnHTML = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.85';
+        submitBtn.innerHTML = `
+          <span>Authenticating...</span>
+          <svg style="animation: spin 0.8s linear infinite;" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 12a9 9 0 1 1-6.219-8.56"></path>
+          </svg>
+        `;
+
+        /* ======================================================================
+           TODO: BACKEND AUTHENTICATION INTEGRATION
+           ----------------------------------------------------------------------
+           Example implementation:
+           fetch('/api/v1/auth/login', {
+             method: 'POST',
+             headers: { 'Content-Type': 'application/json' },
+             body: JSON.stringify({
+               email: payload.email,
+               password: payload.password,
+               remember_me: payload.rememberMe
+             })
+           })
+           .then(res => {
+             if (!res.ok) throw new Error('Authentication failed');
+             return res.json();
+           })
+           .then(data => {
+             // Store station session token and redirect to /app/dashboard
+             window.location.href = '/app/dashboard';
+           })
+           .catch(err => {
+             submitBtn.disabled = false;
+             submitBtn.innerHTML = originalBtnHTML;
+             emailErrorText.textContent = 'Invalid credentials. Please contact your shift manager.';
+             groupEmail.classList.add('has-error');
+           });
+           ====================================================================== */
+
+        setTimeout(function () {
+          alert('Validation successful!\n\nPayload logged to developer console.\n(See TODO in source code to hook up backend endpoint).');
+          submitBtn.disabled = false;
+          submitBtn.style.opacity = '1';
+          submitBtn.innerHTML = originalBtnHTML;
+        }, 800);
+      });
+
+      // ------------------------------------------------------------------------
+      // 3. Accessible Modal Dialog Logic
+      // ------------------------------------------------------------------------
+      function openModal(modalEl, triggerEl) {
+        lastFocusedElement = triggerEl || document.activeElement;
+        modalEl.classList.add('is-active');
+        document.body.style.overflow = 'hidden';
+
+        // Focus the dialog container or first focusable element
+        const closeBtn = modalEl.querySelector('.modal-close-btn');
+        if (closeBtn) {
+          setTimeout(function () { closeBtn.focus(); }, 50);
+        }
+      }
+
+      function closeModal(modalEl) {
+        modalEl.classList.remove('is-active');
+        const anyActive = document.querySelector('.modal-overlay.is-active');
+        if (!anyActive) {
+          document.body.style.overflow = '';
+        }
+        if (lastFocusedElement) {
+          lastFocusedElement.focus();
+        }
+      }
+
+      // Open triggers
+      openTermsLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        openModal(termsModal, openTermsLink);
+      });
+
+      footerTermsBtn.addEventListener('click', function () {
+        openModal(termsModal, footerTermsBtn);
+      });
+
+      openPrivacyLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        openModal(privacyModal, openPrivacyLink);
+      });
+
+      footerPrivacyBtn.addEventListener('click', function () {
+        openModal(privacyModal, footerPrivacyBtn);
+      });
+
+      footerSupportBtn.addEventListener('click', function () {
+        openModal(supportModal, footerSupportBtn);
+      });
+
+      requestAccessLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        openModal(supportModal, requestAccessLink);
+      });
+
+      // Close triggers via [data-close-modal]
+      document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const targetId = btn.getAttribute('data-close-modal');
+          const targetModal = document.getElementById(targetId);
+          if (targetModal) closeModal(targetModal);
+        });
+      });
+
+      // Close when clicking directly on overlay backdrop
+      document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) {
+            closeModal(overlay);
+          }
+        });
+      });
+
+      // Terms modal "I Agree" button behavior
+      btnAgreeTerms.addEventListener('click', function () {
+        termsInput.checked = true;
+        groupTerms.classList.remove('has-error');
+        closeModal(termsModal);
+        termsInput.focus();
+      });
+
+      // Keyboard support: Escape closes modal & Tab trap
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          const activeModal = document.querySelector('.modal-overlay.is-active');
+          if (activeModal) {
+            closeModal(activeModal);
+          }
+        }
+
+        // Focus trapping inside active modal
+        const activeModal = document.querySelector('.modal-overlay.is-active');
+        if (activeModal && e.key === 'Tab') {
+          const focusable = activeModal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+          if (focusable.length === 0) return;
+
+          const firstEl = focusable[0];
+          const lastEl = focusable[focusable.length - 1];
+
+          if (e.shiftKey) {
+            if (document.activeElement === firstEl) {
+              e.preventDefault();
+              lastEl.focus();
+            }
+          } else {
+            if (document.activeElement === lastEl) {
+              e.preventDefault();
+              firstEl.focus();
+            }
+          }
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
+
