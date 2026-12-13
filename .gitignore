@@ -10,6 +10,8 @@ secrets/
 
 # Database files
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
 *.bak
@@ -30,6 +32,7 @@ python311/
 scratch/
 
 # Node dependencies and build output
+node_modules/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
