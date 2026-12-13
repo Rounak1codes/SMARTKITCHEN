@@ -1,18 +1,32 @@
 <!doctype html>
 <html lang="en" style="color-scheme: light;">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="color-scheme" content="light" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23234778'><path d='M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'/></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KitchenIQ — Smart Kitchen Inventory & Demand Forecasting</title>
-    <meta name="description" content="AI-powered inventory management, FEFO issuing engine, demand forecasting, and automated reorders for institutional kitchens." />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  </head>
-  <body class="bg-[#F8F9FA] text-[#111827] antialiased selection:bg-accent-600 selection:text-white font-sans">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="color-scheme" content="light" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KitchenIQ</title>
+  <meta name="description"
+    content="AI-powered inventory management, FEFO issuing engine, demand forecasting, and automated reorders for institutional kitchens." />
+</head>
+
+<body class="antialiased font-sans">
+  <div id="root"></div>
+
+  <script>
+    // Detect if user opened raw file:/// directly in browser instead of web server
+    if (window.location.protocol === 'file:') {
+      window.addEventListener('DOMContentLoaded', function () {
+        var root = document.getElementById('root');
+        if (root) {
+          root.innerHTML = '<div style="font-family: system-ui, -apple-system, sans-serif; max-width: 580px; margin: 60px auto; padding: 32px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center;"><div style="width: 48px; height: 48px; background: #F0E3DA; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;"><span style="font-size: 24px;">⚡</span></div><h2 style="color: #111827; font-size: 20px; font-weight: 700; margin: 0 0 8px 0;">KitchenIQ Development Server Required</h2><p style="color: #4b5563; font-size: 13px; line-height: 1.5; margin: 0 0 20px 0;">Modern React and Vite applications cannot be run by opening <code>index.html</code> directly as a local file because TypeScript and ES modules require an active HTTP server.</p><div style="background: #f9fafb; border: 1px solid #e5e7eb; padding: 16px; border-radius: 8px; font-size: 13px; color: #1f2937; text-align: left; line-height: 1.6;"><strong style="display: block; margin-bottom: 8px; color: #111827;">To launch KitchenIQ correctly:</strong>1. Open your project folder in File Explorer<br>2. Double-click <strong>scripts\\launch.bat</strong> (or run <code>.\\scripts\\launch.bat</code> in VS Code terminal)<br>3. Visit <strong><a href=\"http://localhost:5173\" style=\"color: #5C3A28;\">http://localhost:5173</a></strong> in your browser</div></div>';
+        }
+      });
+    }
+  </script>
+
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>

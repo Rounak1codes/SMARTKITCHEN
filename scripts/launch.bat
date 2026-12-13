@@ -1,6 +1,7 @@
 @echo off
-setlocal
-cd /d "%~dp0"
+setlocal EnableDelayedExpansion
+for %%I in ("%~dp0..") do set "PROJECT_ROOT=%%~fI"
+cd /d "%PROJECT_ROOT%"
 
 echo ========================================================
 echo   KitchenIQ - Institutional Dining Operations
@@ -11,14 +12,14 @@ echo.
 :: 1. Detect Python executable
 set "PY_CMD="
 
-if exist "%~dp0.venv\Scripts\python.exe" (
-    set "PY_CMD=%~dp0.venv\Scripts\python.exe"
+if exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
+    set "PY_CMD=%PROJECT_ROOT%\.venv\Scripts\python.exe"
     echo [OK] Using virtual environment: .venv
     goto :CHECK_FRONTEND
 )
 
-if exist "%~dp0python311\tools\python.exe" (
-    set "PY_CMD=%~dp0python311\tools\python.exe"
+if exist "%PROJECT_ROOT%\python311\tools\python.exe" (
+    set "PY_CMD=%PROJECT_ROOT%\python311\tools\python.exe"
     echo [OK] Using bundled runtime: python311
     goto :CHECK_FRONTEND
 )
@@ -26,10 +27,10 @@ if exist "%~dp0python311\tools\python.exe" (
 where python >nul 2>&1
 if %errorlevel% equ 0 (
     echo [*] Creating virtual environment .venv...
-    python -m venv "%~dp0.venv"
-    if exist "%~dp0.venv\Scripts\python.exe" (
-        "%~dp0.venv\Scripts\python.exe" -m pip install -r "%~dp0backend\requirements.txt"
-        set "PY_CMD=%~dp0.venv\Scripts\python.exe"
+    python -m venv "%PROJECT_ROOT%\.venv"
+    if exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
+        "%PROJECT_ROOT%\.venv\Scripts\python.exe" -m pip install -r "%PROJECT_ROOT%\backend\requirements.txt"
+        set "PY_CMD=%PROJECT_ROOT%\.venv\Scripts\python.exe"
         echo [OK] Virtual environment created successfully
         goto :CHECK_FRONTEND
     )
@@ -38,10 +39,10 @@ if %errorlevel% equ 0 (
 where py >nul 2>&1
 if %errorlevel% equ 0 (
     echo [*] Creating virtual environment .venv via py launcher...
-    py -3 -m venv "%~dp0.venv"
-    if exist "%~dp0.venv\Scripts\python.exe" (
-        "%~dp0.venv\Scripts\python.exe" -m pip install -r "%~dp0backend\requirements.txt"
-        set "PY_CMD=%~dp0.venv\Scripts\python.exe"
+    py -3 -m venv "%PROJECT_ROOT%\.venv"
+    if exist "%PROJECT_ROOT%\.venv\Scripts\python.exe" (
+        "%PROJECT_ROOT%\.venv\Scripts\python.exe" -m pip install -r "%PROJECT_ROOT%\backend\requirements.txt"
+        set "PY_CMD=%PROJECT_ROOT%\.venv\Scripts\python.exe"
         echo [OK] Virtual environment created successfully
         goto :CHECK_FRONTEND
     )
@@ -58,21 +59,21 @@ exit /b 1
 echo.
 
 :: 2. Check frontend dependencies
-if not exist "%~dp0frontend\node_modules" (
+if not exist "%PROJECT_ROOT%\frontend\node_modules" (
     echo [*] Installing frontend dependencies with npm install...
-    cd /d "%~dp0frontend"
+    cd /d "%PROJECT_ROOT%\frontend"
     call npm install
-    cd /d "%~dp0"
+    cd /d "%PROJECT_ROOT%"
     echo [OK] Frontend dependencies installed
 )
 
 :: 3. Start Backend in separate window
 echo [*] Starting FastAPI Backend on http://localhost:8000
-start "KitchenIQ Backend" cmd /k "cd /d "%~dp0" && "%PY_CMD%" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload"
+start "KitchenIQ Backend" cmd /k "cd /d "%PROJECT_ROOT%" && "%PY_CMD%" -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload"
 
 :: 4. Start Frontend in separate window
 echo [*] Starting Vite Frontend on http://localhost:5173
-start "KitchenIQ Frontend" cmd /k "cd /d "%~dp0frontend" && npm run dev -- --host 127.0.0.1 --port 5173"
+start "KitchenIQ Frontend" cmd /k "cd /d "%PROJECT_ROOT%\frontend" && npm run dev -- --host 127.0.0.1 --port 5173"
 
 :: 5. Open browser
 echo [*] Opening browser to http://localhost:5173/ ...

@@ -62,13 +62,13 @@ A web-based intelligent system that:
 ### Option 1: 1-Click Launch (Recommended for Any Laptop)
 
 #### Windows:
-Double-click **`launch.bat`** in the project folder.  
+Run **`scripts\launch.bat`** (or **`scripts\launch.ps1`**) from the project folder.  
 *(Automatically detects/creates a Python virtual environment, installs missing dependencies, auto-seeds the SQLite database on first launch, starts both servers, and opens your browser to http://localhost:5173).*
 
 #### macOS / Linux:
 ```bash
-chmod +x launch.sh
-./launch.sh
+chmod +x scripts/launch.sh
+./scripts/launch.sh
 ```
 *(Handles virtualenv creation, installs npm dependencies, starts both services, and opens the default browser).*
 
