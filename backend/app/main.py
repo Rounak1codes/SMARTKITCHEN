@@ -10,6 +10,9 @@ from apscheduler.schedulers.background import BackgroundScheduler
 
 from backend.app.core.config import settings
 from backend.app.core.database import Base, engine, SessionLocal
+from backend.app.core.tenancy import set_tenant
+import backend.app.models  # noqa: F401  (register every table before create_all)
+from backend.app.models.organization import Organization
 from backend.app.services.expiry_scheduler import scan_and_generate_alerts
 
 # Import all routers
@@ -22,9 +25,17 @@ from backend.app.api import (
 scheduler = BackgroundScheduler()
 
 def scheduled_daily_scan():
+    """Run the expiry/stock scan once per active organization, each in its own scope."""
     db = SessionLocal()
     try:
-        scan_and_generate_alerts(db)
+        org_ids = [row.id for row in db.query(Organization.id).filter(Organization.is_active == True)]  # noqa: E712
+        for org_id in org_ids:
+            set_tenant(db, org_id)
+            try:
+                scan_and_generate_alerts(db)
+            except Exception as e:
+                db.rollback()
+                print(f"Expiry scan failed for organization {org_id}: {e}")
     finally:
         db.close()
 
@@ -43,10 +54,9 @@ async def lifespan(app: FastAPI):
     if settings.seed_demo_data:
         db = SessionLocal()
         try:
-            from backend.app.models.inventory import Item
-            if db.query(Item).count() == 0:
+            if db.query(Organization).count() == 0:
                 from backend.app.services.seed_data import seed_database
-                seed_database(db, force_reset=False)
+                seed_database(db)
         except Exception as e:
             print(f"Auto-seed check notice: {e}")
         finally:

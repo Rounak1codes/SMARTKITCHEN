@@ -44,8 +44,10 @@ class SignupRequest(BaseModel):
     email: str
     password: str
     confirm_password: Optional[str] = None
-    role: str = "store_operator"  # administrator, kitchen_manager, store_operator
+    # Exactly one of these: start a new organization, or join one with an invite code.
+    organization_name: Optional[str] = None
     invite_code: Optional[str] = None
+    role: Optional[str] = None  # ignored: the role comes from the invite (or administrator for a new organization)
 
 class SignupResponse(BaseModel):
     status: str
@@ -61,6 +63,9 @@ class ChangePasswordRequest(BaseModel):
 
 class AuthUserResponse(BaseModel):
     id: int
+    organization_id: Optional[int] = None
+    organization_name: Optional[str] = None
+    is_demo_organization: bool = False
     name: str
     email: str
     role: str
@@ -72,7 +77,7 @@ class AuthUserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class InviteCodeCreate(BaseModel):
-    role: str = "administrator"
+    role: str = "store_operator"  # administrator | kitchen_manager | store_operator
     expires_in_days: int = 7
 
 class InviteCodeResponse(BaseModel):

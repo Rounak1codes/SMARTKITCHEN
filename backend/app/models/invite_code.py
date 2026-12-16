@@ -1,8 +1,9 @@
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
 from datetime import datetime
 from backend.app.core.database import Base
+from backend.app.models.organization import TenantMixin
 
-class InviteCode(Base):
+class InviteCode(TenantMixin, Base):
     __tablename__ = "invite_codes"
 
     id = Column(Integer, primary_key=True, index=True)

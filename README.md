@@ -16,7 +16,8 @@ Kitchens that run on paper registers and spreadsheets run out of staples, over-b
 - **Demand forecasting**: 7- and 14-day forecasts per ingredient. A baseline, Ridge regression, Random Forest and Gradient Boosting are compared per item and the most accurate is used.
 - **Reorder suggestions**: `order = forecast demand × lead time + safety stock − usable stock`, grouped by supplier into purchase orders with CSV export.
 - **Expiry alerts and wastage log**: a daily scan raises near-expiry and expired alerts, and every write-off is recorded with a reason and cost.
-- **Roles and audit trail**: administrator, kitchen manager and store staff roles, invite codes, and an audit log of sensitive actions.
+- **Multi-tenant accounts**: each customer is an organization with its own isolated data. Anyone can start a new kitchen at `/signup`; administrators invite their team with single-use codes that carry the role.
+- **Roles and audit trail**: administrator, kitchen manager and store staff roles, and an audit log of sensitive actions.
 
 ## Tech stack
 
@@ -53,7 +54,11 @@ Open http://localhost:5173. In development an empty database is filled with a de
 | Kitchen manager | manager@kitcheniq.edu | manager123 |
 | Store staff | staff@kitcheniq.edu | staff123 |
 
-The demo data is **never** loaded in production unless `SEED_DEMO_DATA=true` is set.
+The demo data lives in its own "Demo Kitchen" organization and is **never** loaded in production unless `SEED_DEMO_DATA=true` is set. Only the demo kitchen can be reset from Settings.
+
+## How tenant isolation works
+
+Every customer-owned table has an `organization_id`. After login, `get_current_user` binds the request's database session to the user's organization, and two SQLAlchemy session events ([backend/app/core/tenancy.py](backend/app/core/tenancy.py)) then add `organization_id = <tenant>` to every query, update and delete, and stamp new rows. A write into another organization raises an error. `backend/tests/test_tenancy.py` checks isolation through real HTTP requests and fails if any API route is reachable without logging in.
 
 API reference: http://localhost:8000/docs
 

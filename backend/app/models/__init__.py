@@ -1,3 +1,4 @@
+from backend.app.models.organization import Organization
 from backend.app.models.user import User
 from backend.app.models.invite_code import InviteCode
 from backend.app.models.audit_log import AuditLog
@@ -10,6 +11,7 @@ from backend.app.models.purchase_order import PurchaseOrder, PurchaseOrderItem
 from backend.app.models.settings import SystemSetting
 
 __all__ = [
+    "Organization",
     "User",
     "InviteCode",
     "AuditLog",

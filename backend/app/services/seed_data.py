@@ -1,9 +1,15 @@
 import random
 from datetime import date, datetime, timedelta
 from sqlalchemy.orm import Session
-from backend.app.core.database import Base, engine, SessionLocal
+from typing import Optional
+from backend.app.core.database import SessionLocal
 from backend.app.core.security import get_password_hash
+from backend.app.core.tenancy import get_tenant, set_tenant
+from backend.app.models.organization import Organization
 from backend.app.models.user import User
+from backend.app.models.invite_code import InviteCode
+from backend.app.models.forecast import ForecastRun, ItemForecast
+from backend.app.models.purchase_order import PurchaseOrder, PurchaseOrderItem
 from backend.app.models.inventory import Item, Batch
 from backend.app.models.transaction import StockTransaction
 from backend.app.models.menu import Recipe, RecipeIngredient, MenuPlan
@@ -195,15 +201,40 @@ RECIPES_DATA = [
     }
 ]
 
-def seed_database(db: Session, force_reset: bool = True):
-    """
-    Populates realistic institutional database with users, catalog items,
-    active batches with varied expiries, recipes, menu plans, and 180 days of historical transactions.
-    """
-    if force_reset:
-        Base.metadata.drop_all(bind=engine)
-        Base.metadata.create_all(bind=engine)
+# Children before parents, so foreign keys hold while deleting.
+_TENANT_MODELS_DELETE_ORDER = [
+    ItemForecast, ForecastRun, PurchaseOrderItem, PurchaseOrder, MenuPlan, RecipeIngredient,
+    Recipe, SystemAlert, StockTransaction, Batch, Item, SystemSetting, InviteCode, User,
+]
 
+
+def clear_organization_data(db: Session, organization_id: int) -> None:
+    """Delete every row that belongs to one organization (the organization itself stays)."""
+    for model in _TENANT_MODELS_DELETE_ORDER:
+        db.query(model).filter(model.organization_id == organization_id).delete(synchronize_session=False)
+    db.commit()
+
+
+def seed_database(db: Session, organization: Optional[Organization] = None) -> Organization:
+    """
+    Fill one organization with the demo kitchen: users, 60+ catalog items, batches with
+    varied expiries, recipes, menu plans and 180 days of transactions.
+    Creates a new "Demo Kitchen" organization when none is given.
+    """
+    if organization is None:
+        organization = Organization(name="Demo Kitchen", is_demo=True)
+        db.add(organization)
+        db.commit()
+    previous_tenant = get_tenant(db)
+    set_tenant(db, organization.id)
+    try:
+        _seed_demo_rows(db)
+    finally:
+        set_tenant(db, previous_tenant)
+    return organization
+
+
+def _seed_demo_rows(db: Session) -> None:
     print("Seeding demo user accounts...")
     users = [
         User(
@@ -215,14 +246,14 @@ def seed_database(db: Session, force_reset: bool = True):
         ),
         User(
             email="manager@kitcheniq.edu",
-            name="Priyanshu Shekhar (Kitchen Manager)",
+            name="Demo Kitchen Manager",
             hashed_password=get_password_hash("manager123"),
             role="kitchen_manager",
             is_active=True
         ),
         User(
             email="staff@kitcheniq.edu",
-            name="Rohit Kumar Yadav (Store Staff)",
+            name="Demo Store Staff",
             hashed_password=get_password_hash("staff123"),
             role="store_staff",
             is_active=True
@@ -431,8 +462,11 @@ def seed_database(db: Session, force_reset: bool = True):
     print("Database seeding completed successfully!")
 
 if __name__ == "__main__":
+    from backend.app.core.database import Base, engine
+    import backend.app.models  # noqa: F401  (register every table)
+    Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        seed_database(db, force_reset=True)
+        seed_database(db)
     finally:
         db.close()

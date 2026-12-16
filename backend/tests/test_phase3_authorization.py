@@ -6,6 +6,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.app.core.database import Base
+from backend.app.core.tenancy import set_tenant
+from backend.app.models.organization import Organization
 from backend.app.core.security import get_password_hash
 from backend.app.models.user import User
 from backend.app.models.inventory import Item, Batch
@@ -28,6 +30,11 @@ OPERATOR_HASH = get_password_hash("OperatorPass#2026!")
 def auth_db():
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
+    # Every row belongs to an organization; seed inside one.
+    test_org = Organization(name="Test Kitchen")
+    db.add(test_org)
+    db.flush()
+    set_tenant(db, test_org.id)
 
     admin = User(
         email="admin@kitcheniq.edu",
@@ -67,6 +74,8 @@ def auth_db():
 
     db.add_all([admin, manager, operator, pending, disabled])
     db.commit()
+
+    set_tenant(db, None)  # requests start unscoped, like production
 
     yield {
         "db": db,

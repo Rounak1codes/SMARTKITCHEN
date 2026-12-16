@@ -6,6 +6,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.app.core.database import Base
+from backend.app.core.tenancy import set_tenant
+from backend.app.models.organization import Organization
 from backend.app.core.security import get_password_hash
 from backend.app.models.user import User
 from backend.app.models.invite_code import InviteCode
@@ -41,6 +43,11 @@ MGR_HASH = get_password_hash("ManagerPass#2026!")
 def admin_db():
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
+    # Every row belongs to an organization; seed inside one.
+    test_org = Organization(name="Test Kitchen")
+    db.add(test_org)
+    db.flush()
+    set_tenant(db, test_org.id)
 
     # Pre-seed main admin
     admin = User(
@@ -77,6 +84,8 @@ def admin_db():
     )
     db.add_all([admin, admin2, manager, pending])
     db.commit()
+
+    set_tenant(db, None)  # requests start unscoped, like production
 
     yield {
         "db": db,
@@ -215,10 +224,11 @@ def test_admin_invite_code_lifecycle(admin_db):
     db = admin_db["db"]
     admin = admin_db["admin"]
 
+    set_tenant(db, admin.organization_id)  # what get_current_user does for a real request
     # 1. Create invite
     create_req = InviteCodeCreate(role="administrator", expires_in_days=3)
     created = create_invite_code(req=create_req, db=db, current_user=admin)
-    assert created.code.startswith("KTIQ-ADMIN-")
+    assert created.code.startswith("KIQ-ADMIN-")
     assert created.is_used is False
     assert created.is_expired is False
 

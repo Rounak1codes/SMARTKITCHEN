@@ -26,7 +26,16 @@ def log_audit_event(
         elif request.client:
             ip_address = request.client.host
 
+    # Attribute the event to the session's organization, or to the user's when the
+    # session is not scoped yet (e.g. login).
+    from backend.app.core.tenancy import get_tenant
+    organization_id = get_tenant(db)
+    if organization_id is None and user_id is not None:
+        from backend.app.models.user import User
+        organization_id = db.query(User.organization_id).filter(User.id == user_id).scalar()
+
     log_entry = AuditLog(
+        organization_id=organization_id,
         event_type=event_type,
         user_id=user_id,
         actor_email=actor_email,

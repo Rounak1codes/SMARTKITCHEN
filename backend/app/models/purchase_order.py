@@ -1,13 +1,15 @@
-from sqlalchemy import Column, Integer, String, Float, Date, DateTime, ForeignKey, Text
+from sqlalchemy import Column, Integer, String, Float, Date, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from datetime import datetime, date
 from backend.app.core.database import Base
+from backend.app.models.organization import TenantMixin
 
-class PurchaseOrder(Base):
+class PurchaseOrder(TenantMixin, Base):
     __tablename__ = "purchase_orders"
+    __table_args__ = (UniqueConstraint("organization_id", "po_number", name="uq_purchase_orders_org_po_number"),)
 
     id = Column(Integer, primary_key=True, index=True)
-    po_number = Column(String, unique=True, index=True, nullable=False)
+    po_number = Column(String, index=True, nullable=False)
     supplier = Column(String, index=True, nullable=False)
     order_date = Column(Date, default=date.today)
     expected_delivery_date = Column(Date, nullable=True)
@@ -19,7 +21,7 @@ class PurchaseOrder(Base):
 
     items = relationship("PurchaseOrderItem", back_populates="purchase_order", cascade="all, delete-orphan")
 
-class PurchaseOrderItem(Base):
+class PurchaseOrderItem(TenantMixin, Base):
     __tablename__ = "purchase_order_items"
 
     id = Column(Integer, primary_key=True, index=True)

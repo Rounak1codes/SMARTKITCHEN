@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { 
-  Lock, Mail, User, KeyRound, CheckCircle2, 
-  AlertCircle, ArrowRight, Eye, EyeOff, Layers, ShieldCheck,
+  Lock, Mail, User, KeyRound, Building2,
+  AlertCircle, ArrowRight, Eye, EyeOff, ShieldCheck,
   Check, X
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { Button, KitchenIQLogo } from '../components/ui';
 
-type SignupRole = 'store_operator' | 'kitchen_manager' | 'administrator';
+// 'create': start a new organization (you become its administrator).
+// 'join': join an existing one with an invite code from its administrator.
+type SignupMode = 'create' | 'join';
 
 interface PasswordCriteria {
   minLen: boolean;
@@ -19,6 +21,9 @@ interface PasswordCriteria {
 
 export const SignupPage: React.FC = () => {
   const navigate = useNavigate();
+  // Invite links look like /signup?invite=KIQ-STAFF-...: open straight in join mode.
+  const [searchParams] = useSearchParams();
+  const inviteFromLink = searchParams.get('invite') ?? '';
 
   useEffect(() => {
     document.title = 'KitchenIQ';
@@ -28,14 +33,14 @@ export const SignupPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [role, setRole] = useState<SignupRole>('store_operator');
-  const [inviteCode, setInviteCode] = useState('');
+  const [mode, setMode] = useState<SignupMode>(inviteFromLink ? 'join' : 'create');
+  const [organizationName, setOrganizationName] = useState('');
+  const [inviteCode, setInviteCode] = useState(inviteFromLink);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [pendingSuccess, setPendingSuccess] = useState(false);
 
   // Live password validation
   const criteria: PasswordCriteria = {
@@ -72,7 +77,7 @@ export const SignupPage: React.FC = () => {
       return;
     }
     if (!email.trim() || !email.includes('@')) {
-      setErrorMessage('Please provide a valid institutional email address.');
+      setErrorMessage('Please provide a valid email address.');
       return;
     }
     if (password.length < 10) {
@@ -83,31 +88,28 @@ export const SignupPage: React.FC = () => {
       setErrorMessage('Passwords do not match.');
       return;
     }
-    if (role === 'administrator' && !inviteCode.trim()) {
-      setErrorMessage('An administrator invite code is required to create an Administrator account.');
+    if (mode === 'create' && !organizationName.trim()) {
+      setErrorMessage("Please enter your kitchen's name.");
+      return;
+    }
+    if (mode === 'join' && !inviteCode.trim()) {
+      setErrorMessage('Please enter the invite code from your administrator.');
       return;
     }
 
     setIsLoading(true);
     try {
-      const response = await apiFetch<any>('/auth/signup', {
+      await apiFetch('/auth/signup', {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim().toLowerCase(),
           password,
-          role,
-          invite_code: role === 'administrator' ? inviteCode.trim() : undefined,
+          organization_name: mode === 'create' ? organizationName.trim() : undefined,
+          invite_code: mode === 'join' ? inviteCode.trim() : undefined,
         }),
       });
-
-      if (response.status === 'pending') {
-        // Pending approval flow
-        setPendingSuccess(true);
-      } else {
-        // Admin active flow
-        navigate('/login?message=Administrator account activated! Please sign in with your credentials.');
-      }
+      navigate('/login?message=' + encodeURIComponent('Your account is ready. Please sign in.'));
     } catch (err: any) {
       setErrorMessage(err.message || 'Registration failed. Please check your information.');
     } finally {
@@ -132,41 +134,11 @@ export const SignupPage: React.FC = () => {
               Create an account
             </h1>
             <p className="text-xs text-neutral-500">
-              Request station access or activate an administrator profile.
+              Set up KitchenIQ for your kitchen, or join your team with an invite code.
             </p>
           </div>
 
-          {/* Pending Approval Confirmation View */}
-          {pendingSuccess ? (
-            <div className="space-y-5 py-4">
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-900 space-y-2">
-                <div className="flex items-center gap-2 font-semibold text-sm text-emerald-800">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-                  <span>Request Submitted Successfully</span>
-                </div>
-                <p className="text-xs text-emerald-700 leading-relaxed">
-                  Your request was sent to an administrator. You cannot log in until an administrator approves your account.
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-lg bg-neutral-50 border border-neutral-200 text-xs text-neutral-600 space-y-1">
-                <div><strong>Requested Role:</strong> <span className="capitalize">{role.replace('_', ' ')}</span></div>
-                <div><strong>Email:</strong> <span className="font-mono">{email}</span></div>
-              </div>
-
-              <div className="pt-2">
-                <Button
-                  variant="primary"
-                  type="button"
-                  onClick={() => navigate('/login')}
-                  className="w-full h-11 text-xs font-semibold justify-center"
-                >
-                  Return to Sign In
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
+          <>
               {/* Error Notice */}
               {errorMessage && (
                 <div 
@@ -205,7 +177,7 @@ export const SignupPage: React.FC = () => {
                 {/* Email */}
                 <div>
                   <label htmlFor="signup-email" className="block text-xs font-medium text-neutral-700 mb-1.5">
-                    Institutional Email Address
+                    Work Email
                   </label>
                   <div className="relative">
                     <input
@@ -216,103 +188,85 @@ export const SignupPage: React.FC = () => {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="e.g. ramesh@kitcheniq.edu"
+                      placeholder="e.g. ramesh@yourcollege.edu"
                       className="w-full h-10 px-3.5 pl-10 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-600 transition-all"
                     />
                     <Mail className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3 pointer-events-none" />
                   </div>
                 </div>
 
-                {/* Role Radio Cards */}
-                <div>
-                  <label className="block text-xs font-medium text-neutral-700 mb-2">
-                    Select Your Operational Role
-                  </label>
+                {/* New organization or join one */}
+                <fieldset>
+                  <legend className="block text-xs font-medium text-neutral-700 mb-2">How are you joining?</legend>
                   <div className="space-y-2">
-                    {/* Store Operator */}
-                    <label 
+                    <label
                       className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                        role === 'store_operator'
+                        mode === 'create'
                           ? 'border-accent-600 bg-accent-50/40 ring-1 ring-accent-600'
                           : 'border-neutral-200 hover:border-neutral-300 bg-white'
                       }`}
                     >
                       <input
                         type="radio"
-                        name="role"
-                        value="store_operator"
-                        checked={role === 'store_operator'}
-                        onChange={() => setRole('store_operator')}
+                        name="signup-mode"
+                        value="create"
+                        checked={mode === 'create'}
+                        onChange={() => setMode('create')}
                         className="mt-0.5 text-accent-600 focus:ring-accent-500"
                       />
                       <div className="text-xs">
-                        <div className="font-semibold text-neutral-900">Store Operator</div>
-                        <div className="text-[11px] text-neutral-500 mt-0.5">
-                          Receive shipments, pick inventory by FEFO, and log kitchen wastage (Requires Admin Approval).
-                        </div>
+                        <div className="font-semibold text-neutral-900">Start a new kitchen</div>
+                        <div className="text-[11px] text-neutral-500 mt-0.5">Set up KitchenIQ for your mess, canteen or cafeteria. You'll be its administrator.</div>
                       </div>
                     </label>
-
-                    {/* Kitchen Manager */}
-                    <label 
+                    <label
                       className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                        role === 'kitchen_manager'
+                        mode === 'join'
                           ? 'border-accent-600 bg-accent-50/40 ring-1 ring-accent-600'
                           : 'border-neutral-200 hover:border-neutral-300 bg-white'
                       }`}
                     >
                       <input
                         type="radio"
-                        name="role"
-                        value="kitchen_manager"
-                        checked={role === 'kitchen_manager'}
-                        onChange={() => setRole('kitchen_manager')}
+                        name="signup-mode"
+                        value="join"
+                        checked={mode === 'join'}
+                        onChange={() => setMode('join')}
                         className="mt-0.5 text-accent-600 focus:ring-accent-500"
                       />
                       <div className="text-xs">
-                        <div className="font-semibold text-neutral-900">Kitchen Manager</div>
-                        <div className="text-[11px] text-neutral-500 mt-0.5">
-                          Manage weekly meal menus, demand forecasts, and approve purchase orders (Requires Admin Approval).
-                        </div>
-                      </div>
-                    </label>
-
-                    {/* Administrator */}
-                    <label 
-                      className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all ${
-                        role === 'administrator'
-                          ? 'border-accent-600 bg-accent-50/40 ring-1 ring-accent-600'
-                          : 'border-neutral-200 hover:border-neutral-300 bg-white'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="role"
-                        value="administrator"
-                        checked={role === 'administrator'}
-                        onChange={() => setRole('administrator')}
-                        className="mt-0.5 text-accent-600 focus:ring-accent-500"
-                      />
-                      <div className="text-xs">
-                        <div className="font-semibold text-neutral-900 flex items-center gap-1.5">
-                          <span>Administrator</span>
-                          <span className="text-[10px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded border border-amber-200">
-                            Invite Required
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-neutral-500 mt-0.5">
-                          System configuration, user approval, and security settings.
-                        </div>
+                        <div className="font-semibold text-neutral-900">Join my team</div>
+                        <div className="text-[11px] text-neutral-500 mt-0.5">Use the invite code your administrator sent you. Your role comes with the code.</div>
                       </div>
                     </label>
                   </div>
-                </div>
+                </fieldset>
 
-                {/* Conditional Invite Code Field for Administrator */}
-                {role === 'administrator' && (
-                  <div className="p-3 rounded-lg bg-amber-50/60 border border-amber-200/80 space-y-1.5">
-                    <label htmlFor="signup-invite-code" className="block text-xs font-semibold text-amber-900">
-                      Administrator Invite Code *
+                {mode === 'create' ? (
+                  <div>
+                    <label htmlFor="signup-organization" className="block text-xs font-medium text-neutral-700 mb-1.5">
+                      Kitchen or Organization Name
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="signup-organization"
+                        name="organization_name"
+                        type="text"
+                        autoComplete="organization"
+                        required
+                        maxLength={120}
+                        value={organizationName}
+                        onChange={(e) => setOrganizationName(e.target.value)}
+                        placeholder="e.g. Sunrise Hostel Mess"
+                        className="w-full h-10 px-3.5 pl-10 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-600 transition-all"
+                      />
+                      <Building2 className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3 pointer-events-none" />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="signup-invite-code" className="block text-xs font-medium text-neutral-700 mb-1.5">
+                      Invite Code
                     </label>
                     <div className="relative">
                       <input
@@ -322,14 +276,11 @@ export const SignupPage: React.FC = () => {
                         required
                         value={inviteCode}
                         onChange={(e) => setInviteCode(e.target.value)}
-                        placeholder="e.g. KIQ-INV-ABC123XYZ"
-                        className="w-full h-10 px-3.5 pl-10 rounded-lg border border-amber-300 text-xs bg-white text-neutral-900 font-mono placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600"
+                        placeholder="e.g. KIQ-STAFF-1A2B3C4D-5E6F7A8B"
+                        className="w-full h-10 px-3.5 pl-10 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-900 font-mono placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-600 transition-all"
                       />
-                      <KeyRound className="w-4 h-4 text-amber-600 absolute left-3.5 top-3 pointer-events-none" />
+                      <KeyRound className="w-4 h-4 text-neutral-400 absolute left-3.5 top-3 pointer-events-none" />
                     </div>
-                    <p className="text-[11px] text-amber-800">
-                      Administrator signups require a valid single-use invite code generated by an existing administrator.
-                    </p>
                   </div>
                 )}
 
@@ -435,17 +386,16 @@ export const SignupPage: React.FC = () => {
                     className="w-full h-11 text-xs font-semibold justify-center shadow-xs"
                     icon={<ArrowRight className="w-4 h-4" />}
                   >
-                    {isLoading ? 'Submitting...' : role === 'administrator' ? 'Activate Admin Account' : 'Request Account Access'}
+                    {isLoading ? 'Creating account...' : mode === 'create' ? 'Create Kitchen Account' : 'Join Team'}
                   </Button>
                 </div>
               </form>
-            </>
-          )}
+          </>
         </div>
 
         {/* Footer Link to Sign In */}
         <div className="pt-6 border-t border-neutral-200/80 text-center text-xs text-neutral-500">
-          <span>Already have an authorized account? </span>
+          <span>Already have an account? </span>
           <Link 
             to="/login" 
             className="font-semibold text-accent-600 hover:text-accent-700 underline underline-offset-2"

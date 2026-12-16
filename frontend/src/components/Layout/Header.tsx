@@ -391,6 +391,11 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                   <div className="text-[11px] text-[#6B5F57] truncate mt-0.5">
                     {user?.email || 'user@kitcheniq.local'}
                   </div>
+                  {user?.organization_name && (
+                    <div className="text-[11px] font-medium text-[#5C3A28] truncate mt-1" title="Your organization">
+                      {user.organization_name}
+                    </div>
+                  )}
                   <div className="mt-1.5">
                     <span className={`inline-block text-[10px] font-medium px-2 py-0.5 rounded-full border ${roleConfig[currentRole]?.badgeColor}`}>
                       {roleConfig[currentRole]?.label}

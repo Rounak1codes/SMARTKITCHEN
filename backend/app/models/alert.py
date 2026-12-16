@@ -2,8 +2,9 @@ from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, T
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from backend.app.core.database import Base
+from backend.app.models.organization import TenantMixin
 
-class SystemAlert(Base):
+class SystemAlert(TenantMixin, Base):
     __tablename__ = "system_alerts"
 
     id = Column(Integer, primary_key=True, index=True)

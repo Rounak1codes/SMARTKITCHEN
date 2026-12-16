@@ -1,14 +1,16 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import relationship
 from datetime import datetime, date
 from backend.app.core.database import Base
+from backend.app.models.organization import TenantMixin
 
-class Item(Base):
+class Item(TenantMixin, Base):
     __tablename__ = "items"
+    __table_args__ = (UniqueConstraint("organization_id", "name", name="uq_items_org_name"), UniqueConstraint("organization_id", "code", name="uq_items_org_code"),)
 
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, index=True, nullable=False)
-    code = Column(String, unique=True, index=True, nullable=True)
+    name = Column(String, index=True, nullable=False)
+    code = Column(String, index=True, nullable=True)
     category = Column(String, index=True, nullable=False)  # grain, pulse, dairy, vegetable, spice, oil, etc.
     unit = Column(String, nullable=False)  # kg, L, pkt, piece
     reorder_level = Column(Float, nullable=False, default=10.0)
@@ -24,7 +26,7 @@ class Item(Base):
     batches = relationship("Batch", back_populates="item", cascade="all, delete-orphan")
     transactions = relationship("StockTransaction", back_populates="item")
 
-class Batch(Base):
+class Batch(TenantMixin, Base):
     __tablename__ = "batches"
 
     id = Column(Integer, primary_key=True, index=True)

@@ -7,6 +7,8 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend.app.core.database import Base
+from backend.app.core.tenancy import set_tenant
+from backend.app.models.organization import Organization
 from backend.app.core.security import get_password_hash, rate_limiter, token_blacklist
 from backend.app.models.user import User
 from backend.app.models.invite_code import InviteCode
@@ -41,6 +43,11 @@ DISABLED_HASH = get_password_hash("DisabledPass#2026!")
 def db_session():
     Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
+    # Every row belongs to an organization; seed inside one.
+    test_org = Organization(name="Test Kitchen")
+    db.add(test_org)
+    db.flush()
+    set_tenant(db, test_org.id)
 
     # Pre-seed test admin
     admin_user = User(
@@ -107,6 +114,8 @@ def db_session():
 
     db.commit()
 
+    set_tenant(db, None)  # requests start unscoped, like production
+
     yield db
 
     db.close()
@@ -116,48 +125,57 @@ def db_session():
 # Test Signup Flows
 # ---------------------------------------------------------------------------
 
-def test_signup_store_operator_creates_pending_account(db_session):
+def _invite(db, role):
+    """Create an invite for the fixture's organization and return the raw code."""
+    org = db.query(Organization).filter(Organization.name == "Test Kitchen").one()
+    raw = f"KIQ-TEST-{role.upper()}"
+    db.add(InviteCode(
+        organization_id=org.id,
+        code_hash=hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+        role=role,
+        expires_at=datetime.utcnow() + timedelta(days=7),
+        created_at=datetime.utcnow(),
+    ))
+    db.commit()
+    return raw, org.id
+
+
+def test_signup_with_staff_invite_joins_organization(db_session):
+    raw, org_id = _invite(db_session, "store_operator")
     req = SignupRequest(
         name="Arun Kumar",
         email="arun.operator@kitcheniq.edu",
         password="SecureOperator2026!",
         confirm_password="SecureOperator2026!",
-        role="store_operator"
+        invite_code=raw,
     )
     res = signup(req=req, request=None, db=db_session)
     assert res.status == "success"
-    assert "Your request was sent to an administrator" in res.message
-    assert res.account_status == "pending"
+    assert res.account_status == "active"
+    assert res.role == "store_operator"
 
-    # Verify pending account exists in DB with pending status
     u = db_session.query(User).filter(User.email == "arun.operator@kitcheniq.edu").first()
-    assert u is not None
-    assert u.status == "pending"
+    assert u.status == "active"
     assert u.role == "store_operator"
+    assert u.organization_id == org_id
 
-    # Verify cannot log in while pending
-    login_req = LoginRequest(
-        email="arun.operator@kitcheniq.edu",
-        password="SecureOperator2026!"
-    )
-    with pytest.raises(HTTPException) as exc_info:
-        login(login_req=login_req, request=None, db=db_session)
-    assert exc_info.value.status_code == 403
-    assert "awaiting administrator approval" in exc_info.value.detail
+    token = login(login_req=LoginRequest(email="arun.operator@kitcheniq.edu", password="SecureOperator2026!"),
+                  request=None, db=db_session)
+    assert token.role == "store_operator"
 
-def test_signup_kitchen_manager_creates_pending_account(db_session):
+def test_signup_role_comes_from_invite_not_request(db_session):
+    raw, _ = _invite(db_session, "kitchen_manager")
     req = SignupRequest(
         name="Sunita Rao",
         email="sunita.chef@kitcheniq.edu",
         password="ChefPassword2026!",
-        confirm_password="ChefPassword2026!",
-        role="kitchen_manager"
+        invite_code=raw,
+        role="administrator",  # must be ignored
     )
     res = signup(req=req, request=None, db=db_session)
-    assert res.status == "success"
-    assert res.account_status == "pending"
+    assert res.role == "kitchen_manager"
 
-def test_signup_admin_blocked_without_invite(db_session):
+def test_signup_without_organization_or_invite_rejected(db_session):
     req = SignupRequest(
         name="Hacker Admin",
         email="hacker@kitcheniq.edu",
@@ -167,7 +185,8 @@ def test_signup_admin_blocked_without_invite(db_session):
     with pytest.raises(HTTPException) as exc_info:
         signup(req=req, request=None, db=db_session)
     assert exc_info.value.status_code == 400
-    assert "invite code is required" in exc_info.value.detail
+    assert "invite code" in exc_info.value.detail
+    assert db_session.query(User).filter(User.email == "hacker@kitcheniq.edu").first() is None
 
 def test_signup_admin_blocked_with_invalid_invite(db_session):
     req = SignupRequest(
@@ -245,11 +264,12 @@ def test_generic_duplicate_email_handling(db_session):
         name="Duplicate Operator",
         email="test_mgr@kitcheniq.edu",
         password="SomePassword2026!",
-        role="store_operator"
+        organization_name="Another Kitchen",
     )
     res = signup(req=req, request=None, db=db_session)
     assert res.status == "success"
-    assert "Your request was sent to an administrator" in res.message
+    assert "Please sign in" in res.message
+    assert db_session.query(User).filter(User.email == "test_mgr@kitcheniq.edu").count() == 1
 
 # ---------------------------------------------------------------------------
 # Test Login & Auth Cookie Handling

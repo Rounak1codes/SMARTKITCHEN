@@ -18,6 +18,7 @@ from backend.app.core.security import (
     create_access_token,
 )
 from backend.app.core.audit import log_audit_event
+from backend.app.models.organization import Organization
 from backend.app.models.user import User
 from backend.app.models.invite_code import InviteCode
 from backend.app.schemas.user import (
@@ -27,7 +28,6 @@ from backend.app.schemas.user import (
     ChangePasswordRequest,
     AuthUserResponse,
     Token,
-    RegisterRequest,
     ForgotPasswordRequest,
     ResetPasswordRequest,
     Verify2FARequest,
@@ -51,6 +51,18 @@ def get_client_ip(request: Optional[Request]) -> Optional[str]:
 # ---------------------------------------------------------------------------
 # 1. SIGNUP
 # ---------------------------------------------------------------------------
+_ROLE_ALIASES = {
+    "admin": "administrator", "administrator": "administrator",
+    "manager": "kitchen_manager", "kitchen_manager": "kitchen_manager",
+    "staff": "store_operator", "store_staff": "store_operator",
+    "operator": "store_operator", "store_operator": "store_operator",
+}
+
+# Same reply whether or not the email is already registered, so signup can't be
+# used to discover who has an account.
+_GENERIC_SIGNUP_OK = "If this email is not already registered, your account is ready. Please sign in."
+
+
 @router.post("/signup", response_model=SignupResponse, status_code=status.HTTP_201_CREATED)
 def signup(
     req: SignupRequest,
@@ -58,87 +70,47 @@ def signup(
     db: Session = Depends(get_db)
 ):
     """
-    Register a new user account:
-    - store_operator and kitchen_manager: account created with status=pending. User cannot log in until an admin approves it.
-    - administrator: requires a valid, unexpired, unused invite code. Open admin signup is rejected.
-    - Generic duplicate-email handling that does not leak whether an account exists.
+    Create an account in one of two ways:
+    - organization_name: start a new organization; the new user is its administrator.
+    - invite_code: join the organization that issued the code, with the role on the code.
     """
     email_clean = req.email.strip().lower()
     name_clean = req.name.strip()
+    org_name = (req.organization_name or "").strip()
+    invite_raw = (req.invite_code or "").strip()
 
     if not name_clean:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Full name is required."
-        )
-
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Full name is required.")
     if "@" not in email_clean or "." not in email_clean.split("@")[-1]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Please provide a valid institutional email address (e.g. staff@kitcheniq.edu)."
-        )
-
-    # Validate passwords match if confirmation provided
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Please provide a valid email address.")
     if req.confirm_password and req.password != req.confirm_password:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Passwords do not match."
-        )
-
-    # Enforce minimum 10 characters and enterprise complexity
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Passwords do not match.")
     is_strong, err_msg = validate_password_strength(req.password)
     if not is_strong:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err_msg)
+    if not invite_raw and not org_name:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=err_msg
+            detail="Enter your kitchen's name to start a new account, or an invite code to join an existing one.",
         )
 
-    # Normalize role
-    role_requested = req.role.strip().lower()
-    if role_requested in ("admin", "administrator"):
-        role_target = "administrator"
-    elif role_requested in ("kitchen_manager", "manager"):
-        role_target = "kitchen_manager"
-    elif role_requested in ("store_operator", "store_staff", "staff", "operator"):
-        role_target = "store_operator"
-    else:
-        role_target = "store_operator"
-
-    # Administrator signup validation: Requires valid invite code
     invite_record = None
-    if role_target == "administrator":
-        if not req.invite_code or not req.invite_code.strip():
-            log_audit_event(
-                db=db,
-                event_type="admin_signup_blocked_no_invite",
-                actor_email=email_clean,
-                request=request,
-                details="Admin signup attempted without invite code"
-            )
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A valid administrator invite code is required to register an administrator account."
-            )
-
-        code_raw = req.invite_code.strip()
-        code_hash = hashlib.sha256(code_raw.encode("utf-8")).hexdigest()
-        now = datetime.utcnow()
-
+    if invite_raw:
+        code_hash = hashlib.sha256(invite_raw.encode("utf-8")).hexdigest()
         invite_record = db.query(InviteCode).filter(InviteCode.code_hash == code_hash).first()
-        if not invite_record or invite_record.used_by is not None or invite_record.expires_at < now:
+        if not invite_record or invite_record.used_by is not None or invite_record.expires_at < datetime.utcnow():
             log_audit_event(
                 db=db,
-                event_type="admin_signup_invalid_invite",
+                event_type="signup_invalid_invite",
                 actor_email=email_clean,
                 request=request,
-                details="Attempted admin signup with invalid, expired, or redeemed invite code"
+                details="Signup attempted with an invalid, expired, or redeemed invite code",
             )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid, expired, or previously redeemed administrator invite code."
+                detail="Invalid, expired, or previously redeemed invite code.",
             )
 
-    # Check existing user (generic handling to prevent enumeration)
     existing_user = db.query(User).filter(User.email == email_clean).first()
     if existing_user:
         log_audit_event(
@@ -147,157 +119,54 @@ def signup(
             user_id=existing_user.id,
             actor_email=email_clean,
             request=request,
-            details=f"Signup requested with existing email under requested role '{role_target}'"
+            details="Signup requested with an email that already has an account",
         )
-        # Never leak whether the email already exists
-        if role_target == "administrator":
-            return SignupResponse(
-                status="success",
-                message="If the provided credentials and invite code are valid, your administrator account has been provisioned. Please proceed to login.",
-                account_status="active"
-            )
-        else:
-            return SignupResponse(
-                status="success",
-                message="Your request was sent to an administrator.",
-                role=role_target,
-                account_status="pending"
-            )
+        return SignupResponse(status="success", message=_GENERIC_SIGNUP_OK, account_status="active")
 
-    # Create new account
-    password_hash = get_password_hash(req.password)
-
-    if role_target == "administrator":
-        # Administrator with valid invite code is activated immediately
-        new_user = User(
-            name=name_clean,
-            email=email_clean,
-            password_hash=password_hash,
-            role="administrator",
-            requested_role="administrator",
-            status="active",
-            must_change_password=False,
-            failed_attempts=0,
-            approved_by=invite_record.created_by if invite_record else None,
-            approved_at=datetime.utcnow(),
-            created_at=datetime.utcnow()
-        )
-        db.add(new_user)
-        db.commit()
-        db.refresh(new_user)
-
-        # Mark invite code as consumed
-        if invite_record:
-            invite_record.used_by = new_user.id
-            invite_record.used_at = datetime.utcnow()
-            db.commit()
-
-        log_audit_event(
-            db=db,
-            event_type="signup_admin_created",
-            user_id=new_user.id,
-            actor_email=email_clean,
-            request=request,
-            details="Administrator account created via verified invite code"
-        )
-
-        return SignupResponse(
-            status="success",
-            message="Administrator account created successfully. You may now sign in.",
-            role="administrator",
-            account_status="active"
-        )
+    now = datetime.utcnow()
+    if invite_record:
+        organization_id = invite_record.organization_id
+        role = _ROLE_ALIASES.get((invite_record.role or "").lower(), "store_operator")
+        approved_by = invite_record.created_by
     else:
-        # store_operator and kitchen_manager: created with status=pending
-        new_user = User(
-            name=name_clean,
-            email=email_clean,
-            password_hash=password_hash,
-            role=role_target,
-            requested_role=role_target,
-            status="pending",
-            must_change_password=False,
-            failed_attempts=0,
-            created_at=datetime.utcnow()
-        )
-        db.add(new_user)
-        db.commit()
-        db.refresh(new_user)
-
-        log_audit_event(
-            db=db,
-            event_type="signup_pending_created",
-            user_id=new_user.id,
-            actor_email=email_clean,
-            request=request,
-            details=f"User signed up for role '{role_target}', status pending administrator approval"
-        )
-
-        return SignupResponse(
-            status="success",
-            message="Your request was sent to an administrator.",
-            role=role_target,
-            account_status="pending"
-        )
-
-# Legacy /register endpoint kept for backward-compatibility with older tests
-@router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
-def register(reg_req: RegisterRequest, db: Session = Depends(get_db)):
-    """Legacy registration endpoint preserving compatibility with test harness."""
-    signup_req = SignupRequest(
-        name=reg_req.name,
-        email=reg_req.email,
-        password=reg_req.password,
-        role=reg_req.role or "store_operator"
-    )
-    email_clean = reg_req.email.strip().lower()
-    existing = db.query(User).filter(User.email == email_clean).first()
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="An account with this institutional email already exists. Please sign in instead."
-        )
-
-    is_strong, err_msg = validate_password_strength(reg_req.password)
-    if not is_strong:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err_msg)
-
-    role = reg_req.role if reg_req.role in ["administrator", "admin", "kitchen_manager", "store_operator", "store_staff"] else "store_operator"
-    if role == "admin":
+        organization = Organization(name=org_name[:120])
+        db.add(organization)
+        db.flush()
+        organization_id = organization.id
         role = "administrator"
-    if role in ("store_staff", "staff"):
-        role = "store_operator"
+        approved_by = None
 
     new_user = User(
+        organization_id=organization_id,
+        name=name_clean,
         email=email_clean,
-        name=reg_req.name.strip(),
-        password_hash=get_password_hash(reg_req.password),
+        password_hash=get_password_hash(req.password),
         role=role,
         requested_role=role,
-        status="active"
+        status="active",
+        must_change_password=False,
+        failed_attempts=0,
+        approved_by=approved_by,
+        approved_at=now,
+        created_at=now,
     )
     db.add(new_user)
+    db.flush()
+    if invite_record:
+        invite_record.used_by = new_user.id
+        invite_record.used_at = now
     db.commit()
-    db.refresh(new_user)
 
-    access_token = create_access_token(
-        subject=new_user.id,
-        role=new_user.role,
-        email=new_user.email,
-        name=new_user.name
+    log_audit_event(
+        db=db,
+        event_type="signup_joined_by_invite" if invite_record else "signup_organization_created",
+        user_id=new_user.id,
+        actor_email=email_clean,
+        request=request,
+        details=(f"Joined via invite #{invite_record.id} as {role}" if invite_record
+                 else f"Created organization #{organization_id} '{org_name[:120]}'"),
     )
-
-    return Token(
-        access_token=access_token,
-        token_type="bearer",
-        role=new_user.role,
-        user_name=new_user.name,
-        email=new_user.email,
-        status=new_user.status,
-        must_change_password=new_user.must_change_password,
-        expires_in_hours=12,
-        requires_2fa=False
-    )
+    return SignupResponse(status="success", message=_GENERIC_SIGNUP_OK, role=role, account_status="active")
 
 # ---------------------------------------------------------------------------
 # 2. LOGIN
@@ -494,11 +363,15 @@ def login(
 @router.get("/me", response_model=AuthUserResponse)
 def get_me(current_user: User = Depends(get_current_user)):
     """
-    Returns current authenticated user details: id, name, email, role, status, must_change_password.
-    Never trusts client input; reads directly from database.
+    Returns current authenticated user details: id, name, email, role, status, must_change_password,
+    and the organization they belong to. Never trusts client input; reads directly from database.
     """
+    organization = current_user.organization
     return AuthUserResponse(
         id=current_user.id,
+        organization_id=current_user.organization_id,
+        organization_name=organization.name if organization else None,
+        is_demo_organization=bool(organization and organization.is_demo),
         name=current_user.name,
         email=current_user.email,
         role=current_user.role,

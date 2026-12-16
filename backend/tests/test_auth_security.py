@@ -8,7 +8,7 @@ from backend.app.core.database import Base
 from backend.app.models.user import User
 from backend.app.schemas.user import (
     LoginRequest,
-    RegisterRequest,
+    SignupRequest,
     ForgotPasswordRequest,
     ResetPasswordRequest,
 )
@@ -22,7 +22,8 @@ from backend.app.core.security import (
     reset_manager,
     create_access_token
 )
-from backend.app.api.auth import login, register, forgot_password, reset_password, logout
+from backend.app.api.auth import login, signup, forgot_password, reset_password, logout
+from backend.app.models.organization import Organization
 
 # Test DB Setup with StaticPool
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
@@ -37,8 +38,12 @@ TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engin
 def db_session():
     Base.metadata.create_all(bind=engine)
     session = TestingSessionLocal()
+    org = Organization(name="Test Kitchen")
+    session.add(org)
+    session.flush()
     # Seed initial test user
     test_user = User(
+        organization_id=org.id,
         email="testuser@kitcheniq.edu",
         name="Test User",
         hashed_password=get_password_hash("SuperSecret@123"),
@@ -137,32 +142,45 @@ def test_login_bad_credentials_and_lockout(db_session):
     assert exc_info.value.status_code == 429
     assert "Security alert" in exc_info.value.detail
 
-def test_user_registration_and_validation(db_session):
+def test_signup_creates_organization_and_admin(db_session):
     # Weak password rejection
-    weak_req = RegisterRequest(
+    weak_req = SignupRequest(
         email="newuser@kitcheniq.edu",
         name="New User",
-        password="weak"
+        password="weak",
+        organization_name="New Kitchen",
     )
     with pytest.raises(HTTPException) as exc_info:
-        register(reg_req=weak_req, db=db_session)
+        signup(req=weak_req, request=None, db=db_session)
     assert exc_info.value.status_code == 400
 
-    # Successful registration
-    strong_req = RegisterRequest(
+    # Neither an organization name nor an invite code
+    with pytest.raises(HTTPException) as exc_info:
+        signup(req=SignupRequest(email="x@kitcheniq.edu", name="X", password="ValidStrongPassword@2026"),
+               request=None, db=db_session)
+    assert exc_info.value.status_code == 400
+
+    # Successful signup: a new organization with this user as its administrator
+    strong_req = SignupRequest(
         email="newuser@kitcheniq.edu",
         name="New User",
         password="ValidStrongPassword@2026",
-        role="store_staff"
+        organization_name="New Kitchen",
+        role="administrator",
     )
-    token = register(reg_req=strong_req, db=db_session)
-    assert token.access_token is not None
-    assert token.email == "newuser@kitcheniq.edu"
+    res = signup(req=strong_req, request=None, db=db_session)
+    assert res.account_status == "active"
+    user = db_session.query(User).filter(User.email == "newuser@kitcheniq.edu").one()
+    assert user.role == "administrator"
+    org = db_session.get(Organization, user.organization_id)
+    assert org.name == "New Kitchen" and not org.is_demo
 
-    # Duplicate rejection
-    with pytest.raises(HTTPException) as exc_info:
-        register(reg_req=strong_req, db=db_session)
-    assert exc_info.value.status_code == 409
+    # Duplicate email: same generic reply, no second account or organization
+    orgs_before = db_session.query(Organization).count()
+    res = signup(req=strong_req, request=None, db=db_session)
+    assert res.status == "success"
+    assert db_session.query(User).filter(User.email == "newuser@kitcheniq.edu").count() == 1
+    assert db_session.query(Organization).count() == orgs_before
 
 def test_forgot_and_reset_password_flow(db_session):
     forgot_req = ForgotPasswordRequest(email="testuser@kitcheniq.edu")

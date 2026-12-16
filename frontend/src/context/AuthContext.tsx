@@ -5,6 +5,9 @@ export type UserRole = 'administrator' | 'kitchen_manager' | 'store_operator';
 
 export interface UserProfile {
   id: number;
+  organization_id?: number;
+  organization_name?: string;
+  is_demo_organization?: boolean;
   email: string;
   name: string;
   role: UserRole;

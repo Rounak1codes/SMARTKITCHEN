@@ -17,6 +17,8 @@ except ImportError:
 from backend.app.core.database import SessionLocal, Base, engine
 from backend.app.core.migrations import run_migrations
 from backend.app.core.security import get_password_hash, validate_password_strength
+import backend.app.models  # noqa: F401  (register every table before create_all)
+from backend.app.models.organization import Organization
 from backend.app.models.user import User
 from backend.app.models.audit_log import AuditLog
 
@@ -65,6 +67,7 @@ def seed_admin() -> int:
             db.commit()
 
             audit = AuditLog(
+                organization_id=user.organization_id,
                 event_type="admin_seed_updated",
                 user_id=user.id,
                 actor_email=admin_email,
@@ -74,7 +77,13 @@ def seed_admin() -> int:
             db.commit()
             print(f"[OK] Administrator account '{admin_email}' updated and activated successfully.")
         else:
+            # A brand-new administrator gets their own organization.
+            org_name = os.getenv("INITIAL_ORGANIZATION_NAME", "My Kitchen").strip() or "My Kitchen"
+            organization = Organization(name=org_name)
+            db.add(organization)
+            db.flush()
             new_admin = User(
+                organization_id=organization.id,
                 name=admin_name,
                 email=admin_email,
                 password_hash=get_password_hash(admin_password),
@@ -90,6 +99,7 @@ def seed_admin() -> int:
             db.refresh(new_admin)
 
             audit = AuditLog(
+                organization_id=organization.id,
                 event_type="admin_seed_created",
                 user_id=new_admin.id,
                 actor_email=admin_email,

@@ -3,7 +3,7 @@ import {
   RefreshCw, AlertTriangle, CheckCircle2, Save, Users, KeyRound, 
   Check, X, Copy, Trash2, UserPlus, Lock
 } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, setAuthToken } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { 
   PageHeader, Card, CardHeader, CardTitle, CardDescription, 
@@ -60,6 +60,7 @@ export const SettingsPage: React.FC = () => {
   // Invite codes states
   const [invitesList, setInvitesList] = useState<InviteRecord[]>([]);
   const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteRole, setInviteRole] = useState<'store_operator' | 'kitchen_manager' | 'administrator'>('store_operator');
   const [inviteExpiryHours, setInviteExpiryHours] = useState(168); // 7 days
   const [generatedInviteCode, setGeneratedInviteCode] = useState<string | null>(null);
   const [isGeneratingInvite, setIsGeneratingInvite] = useState(false);
@@ -144,16 +145,15 @@ export const SettingsPage: React.FC = () => {
 
   // Reset demo data
   const handleResetDemoData = async () => {
-    if (!confirm('This will wipe all transactions and restore pristine factory demo state with 60 items, batches, and 180-day consumption history. Proceed?')) {
+    if (!confirm('This deletes everything in the demo kitchen, including accounts you added, and reloads the sample data. You will be signed out. Continue?')) {
       return;
     }
     setIsResetting(true);
     try {
-      const res = await apiFetch<any>('/admin/reset-demo-data', { method: 'POST' });
-      showNotification(res.message);
-      fetchSettings();
-      fetchUsers();
-      window.dispatchEvent(new Event('kitcheniq-refresh'));
+      await apiFetch('/admin/reset-demo-data', { method: 'POST' });
+      // The reset recreates the demo accounts, so the current session is no longer valid.
+      setAuthToken(null);
+      window.location.assign('/login?message=' + encodeURIComponent('Demo kitchen reset. Sign in with a demo account.'));
     } catch (err: any) {
       showNotification(err.message, true);
     } finally {
@@ -251,11 +251,11 @@ export const SettingsPage: React.FC = () => {
       const res = await apiFetch<any>('/admin/invites', {
         method: 'POST',
         body: JSON.stringify({
-          role: 'administrator',
-          expires_in_hours: inviteExpiryHours,
+          role: inviteRole,
+          expires_in_days: Math.max(1, Math.round(inviteExpiryHours / 24)),
         }),
       });
-      setGeneratedInviteCode(res.invite_code);
+      setGeneratedInviteCode(res.code);
       fetchInvites();
     } catch (err: any) {
       showNotification(err.message, true);
@@ -292,7 +292,7 @@ export const SettingsPage: React.FC = () => {
     <div className="space-y-6">
       <PageHeader
         title="Settings & Administration"
-        description="Configure inventory thresholds, manage authorized staff accounts, and generate administrator invites."
+        description="Configure inventory thresholds, manage staff accounts, and invite your team."
       />
 
       {statusMessage && (
@@ -310,7 +310,7 @@ export const SettingsPage: React.FC = () => {
       )}
 
       {/* Operational Parameters & Demo Reset Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <div className={`grid grid-cols-1 gap-6 items-start ${user?.is_demo_organization ? 'lg:grid-cols-2' : ''}`}>
         {/* Thresholds & Operational Parameters */}
         <Card>
           <CardHeader>
@@ -369,13 +369,14 @@ export const SettingsPage: React.FC = () => {
           </CardContent>
         </Card>
 
-        {/* Demo Data Reset */}
+        {/* Demo Data Reset: only the demo kitchen can be reset */}
+        {user?.is_demo_organization && (
         <Card className="flex flex-col justify-between">
           <CardHeader>
             <div>
-              <CardTitle>Factory Demo Data Reset</CardTitle>
+              <CardTitle>Reset Demo Kitchen</CardTitle>
               <CardDescription className="text-xs mt-0.5">
-                Restore the database to pristine benchmark simulation state
+                Reload the sample data in this demo kitchen
               </CardDescription>
             </div>
           </CardHeader>
@@ -391,7 +392,7 @@ export const SettingsPage: React.FC = () => {
                 <span>Administrator Privileged Action</span>
               </div>
               <p className="text-xs text-amber-700">
-                Wipes active mock transactions. Existing user accounts and credentials are preserved.
+                Deletes everything in this demo kitchen, including accounts you added, then restores the demo logins. You will be signed out.
               </p>
             </div>
 
@@ -416,6 +417,7 @@ export const SettingsPage: React.FC = () => {
             </div>
           </CardContent>
         </Card>
+        )}
       </div>
 
       {/* Admin User Management & Invite Code Section */}
@@ -442,7 +444,7 @@ export const SettingsPage: React.FC = () => {
                     onClick={() => setShowInviteModal(true)}
                     icon={<KeyRound className="w-3.5 h-3.5" />}
                   >
-                    Generate Admin Invite
+                    Invite Team Member
                   </Button>
                   <Button
                     variant="outline"
@@ -640,10 +642,10 @@ export const SettingsPage: React.FC = () => {
                 <div>
                   <CardTitle className="flex items-center gap-2">
                     <KeyRound className="w-4 h-4 text-amber-600" />
-                    <span>Single-Use Administrator Invite Codes</span>
+                    <span>Team Invites</span>
                   </CardTitle>
                   <CardDescription className="text-xs mt-0.5">
-                    Unused invite codes allow trusted personnel to sign up as Administrator. Once used or expired, they become invalid.
+                    Each invite lets one person join your kitchen with the role you chose. Used or expired invites stop working.
                   </CardDescription>
                 </div>
                 <Button
@@ -731,7 +733,7 @@ export const SettingsPage: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
               <div className="flex items-center gap-2">
                 <KeyRound className="w-5 h-5 text-accent-600" />
-                <h3 className="text-base font-semibold text-neutral-900">Generate Administrator Invite</h3>
+                <h3 className="text-base font-semibold text-neutral-900">Invite a Team Member</h3>
               </div>
               <button
                 type="button"
@@ -753,7 +755,7 @@ export const SettingsPage: React.FC = () => {
                     <span>Single-Use Invite Code Generated</span>
                   </div>
                   <p className="text-[11px] leading-relaxed">
-                    Provide this code to the intended administrator. They must enter it on the <strong>/signup</strong> page when selecting Administrator role.
+                    Send this code (or the link below) to the person joining. They choose <strong>Join my team</strong> on the sign-up page and get the role you picked. It works once and is shown only now.
                   </p>
                 </div>
 
@@ -769,6 +771,15 @@ export const SettingsPage: React.FC = () => {
                     icon={copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                   >
                     {copiedCode ? 'Copied to Clipboard!' : 'Copy Code to Clipboard'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2 w-full justify-center"
+                    onClick={() => copyToClipboard(`${window.location.origin}/signup?invite=${encodeURIComponent(generatedInviteCode)}`)}
+                    icon={<Copy className="w-3.5 h-3.5" />}
+                  >
+                    Copy Sign-up Link
                   </Button>
                 </div>
 
@@ -788,8 +799,24 @@ export const SettingsPage: React.FC = () => {
             ) : (
               <div className="space-y-4">
                 <p className="text-xs text-neutral-600 leading-relaxed">
-                  Administrator signups are strictly invite-only. Select the validity duration for this single-use registration token:
+                  People join your kitchen with a single-use invite. Pick the role they get and how long the invite stays valid.
                 </p>
+
+                <div>
+                  <label htmlFor="invite-role" className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    Role
+                  </label>
+                  <select
+                    id="invite-role"
+                    value={inviteRole}
+                    onChange={(e) => setInviteRole(e.target.value as typeof inviteRole)}
+                    className="w-full h-10 px-3 rounded-lg border border-neutral-300 text-xs bg-white text-neutral-900 focus:ring-2 focus:ring-accent-500/20 focus:border-accent-600"
+                  >
+                    <option value="store_operator">Store Operator: stock intake, FEFO issue, wastage</option>
+                    <option value="kitchen_manager">Kitchen Manager: menus, forecasts, purchase orders</option>
+                    <option value="administrator">Administrator: users, invites, settings</option>
+                  </select>
+                </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-neutral-700 mb-1.5">

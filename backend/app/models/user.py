@@ -1,8 +1,10 @@
 from sqlalchemy import Column, Integer, String, Boolean, DateTime
+from sqlalchemy.orm import relationship
 from datetime import datetime
 from backend.app.core.database import Base
+from backend.app.models.organization import TenantMixin
 
-class User(Base):
+class User(TenantMixin, Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -20,6 +22,8 @@ class User(Base):
     approved_at = Column(DateTime, nullable=True)
     last_login_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    organization = relationship("Organization")
 
     def __init__(self, **kwargs):
         # Automatically sync password_hash and hashed_password for seamless DB compatibility

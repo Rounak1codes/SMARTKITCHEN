@@ -2,8 +2,9 @@ from sqlalchemy import Column, Integer, String, Float, Date, DateTime, ForeignKe
 from sqlalchemy.orm import relationship
 from datetime import datetime, date
 from backend.app.core.database import Base
+from backend.app.models.organization import TenantMixin
 
-class ForecastRun(Base):
+class ForecastRun(TenantMixin, Base):
     __tablename__ = "forecast_runs"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -23,7 +24,7 @@ class ForecastRun(Base):
     item = relationship("Item")
     predictions = relationship("ItemForecast", back_populates="forecast_run", cascade="all, delete-orphan")
 
-class ItemForecast(Base):
+class ItemForecast(TenantMixin, Base):
     __tablename__ = "item_forecasts"
 
     id = Column(Integer, primary_key=True, index=True)

@@ -2,8 +2,9 @@ from sqlalchemy import Column, Integer, String, Float, DateTime, Date, ForeignKe
 from sqlalchemy.orm import relationship
 from datetime import datetime, date
 from backend.app.core.database import Base
+from backend.app.models.organization import TenantMixin
 
-class StockTransaction(Base):
+class StockTransaction(TenantMixin, Base):
     __tablename__ = "stock_transactions"
 
     id = Column(Integer, primary_key=True, index=True)

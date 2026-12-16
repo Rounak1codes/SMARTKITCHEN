@@ -8,6 +8,8 @@ from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.core.security import token_blacklist
 from backend.app.core.audit import log_audit_event
+from backend.app.core.tenancy import set_tenant
+from backend.app.models.organization import Organization
 from backend.app.models.user import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/token", auto_error=False)
@@ -82,6 +84,16 @@ def get_current_user(
             detail = "Account is inactive."
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=detail)
 
+    organization = db.get(Organization, user.organization_id)
+    if organization is None or not organization.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="This organization's account is inactive. Please contact support.",
+        )
+
+    # From here on every query and insert on this request's session is limited to
+    # the user's organization (see core/tenancy.py).
+    set_tenant(db, user.organization_id)
     return user
 
 def require_roles(allowed_roles: List[str]):

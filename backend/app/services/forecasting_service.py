@@ -345,14 +345,16 @@ def forecast_item_demand(
     Computes/retrieves demand forecasts for the given item across models, evaluates them,
     and returns 7/14 day predictions. Uses 5-minute memory caching to prevent ML retraining bottleneck.
     """
+    # Look the item up first: the session is tenant-scoped, so this is what stops one
+    # organization from reading another's cached forecast by guessing an item id.
+    item = db.query(Item).filter(Item.id == item_id).first()
+    if not item:
+        raise LookupError(f"Item {item_id} not found.")
+
     now_ts = datetime.utcnow().timestamp()
     cached = _get_cached_forecast((item_id, days_ahead), now_ts)
     if cached is not None:
         return cached
-
-    item = db.query(Item).filter(Item.id == item_id).first()
-    if not item:
-        raise ValueError(f"Item {item_id} not found.")
 
     diners_expr = case(
         (or_(StockTransaction.diners_count.is_(None), StockTransaction.diners_count == 0), 450),

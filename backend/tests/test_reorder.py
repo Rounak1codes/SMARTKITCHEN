@@ -4,6 +4,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from backend.app.core.database import Base
+from backend.app.core.tenancy import set_tenant
+from backend.app.models.organization import Organization
 from backend.app.models.inventory import Item, Batch
 from backend.app.services.reorder_engine import compute_purchase_suggestions
 
@@ -13,6 +15,11 @@ def reorder_db():
     Base.metadata.create_all(bind=engine)
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     session = TestingSession()
+    # Every row belongs to an organization; seed inside one.
+    test_org = Organization(name="Test Kitchen")
+    session.add(test_org)
+    session.flush()
+    set_tenant(session, test_org.id)
 
     # Item A: Low stock below reorder level (Usable: 10, Reorder: 50, Safety: 20)
     it_a = Item(

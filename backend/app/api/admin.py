@@ -21,13 +21,16 @@ from backend.app.schemas.user import (
     InviteCodeCreate,
     InviteCodeResponse,
 )
-from backend.app.services.seed_data import seed_database
+from backend.app.models.organization import Organization
+from backend.app.services.seed_data import clear_organization_data, seed_database
 from backend.app.api.deps import require_admin_only
 
 router = APIRouter(prefix="/admin", tags=["Settings & Administration"])
 
 VALID_ROLES = {"administrator", "kitchen_manager", "store_operator"}
 VALID_STATUSES = {"active", "disabled", "rejected", "pending"}
+# Role -> short tag shown in the invite code, e.g. KIQ-STAFF-1A2B3C4D-...
+INVITE_ROLES = {"administrator": "ADMIN", "kitchen_manager": "MANAGER", "store_operator": "STAFF"}
 
 # ---------------------------------------------------------------------------
 # 1. USER MANAGEMENT (Administrator Only)
@@ -321,13 +324,16 @@ def create_invite_code(
     Generate a single-use administrator invite code with expiry.
     The plain code is shown once in the response. Only its cryptographic SHA-256 hash is saved.
     """
-    raw_code = f"KTIQ-ADMIN-{secrets.token_hex(4).upper()}-{secrets.token_hex(4).upper()}"
+    role = (req.role or "").strip().lower()
+    if role not in INVITE_ROLES:
+        raise HTTPException(status_code=400, detail=f"Role must be one of: {', '.join(INVITE_ROLES)}.")
+    raw_code = f"KIQ-{INVITE_ROLES[role]}-{secrets.token_hex(4).upper()}-{secrets.token_hex(4).upper()}"
     code_hash = hashlib.sha256(raw_code.encode("utf-8")).hexdigest()
-    expires_at = datetime.utcnow() + timedelta(days=max(1, req.expires_in_days))
+    expires_at = datetime.utcnow() + timedelta(days=min(30, max(1, req.expires_in_days)))
 
     invite = InviteCode(
         code_hash=code_hash,
-        role="administrator",
+        role=role,
         created_by=current_user.id,
         expires_at=expires_at,
         created_at=datetime.utcnow()
@@ -342,7 +348,7 @@ def create_invite_code(
         user_id=current_user.id,
         actor_email=current_user.email,
         request=request,
-        details=f"Admin {current_user.email} generated administrator invite code #{invite.id} (expires {expires_at.date()})"
+        details=f"Admin {current_user.email} generated {role} invite code #{invite.id} (expires {expires_at.date()})"
     )
 
     return InviteCodeResponse(
@@ -480,20 +486,26 @@ def reset_demo_data(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_admin_only)
 ):
-    """Admin-only: Resets the SQLite database to factory simulated demo state with 60 items, batches, and 6 months history."""
+    """Admin-only, demo organization only: wipe this organization's data and reload the demo kitchen."""
+    organization = db.get(Organization, current_user.organization_id)
+    if organization is None or not organization.is_demo:
+        raise HTTPException(status_code=403, detail="Only the demo kitchen can be reset.")
+    admin_email, admin_id = current_user.email, current_user.id
     try:
-        seed_database(db, force_reset=True)
+        clear_organization_data(db, organization.id)
+        seed_database(db, organization)  # recreates the demo logins, so the caller signs in again
         log_audit_event(
             db=db,
             event_type="demo_reset",
-            user_id=current_user.id,
-            actor_email=current_user.email,
+            user_id=admin_id,
+            actor_email=admin_email,
             request=request,
-            details=f"Admin {current_user.email} triggered factory demo dataset re-seed"
+            details=f"Admin {admin_email} reset the demo kitchen"
         )
         return {
             "success": True,
             "message": "Demo data successfully re-seeded to the demo kitchen with 60+ items, batches, menus, and 180-day history."
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Failed to reset database: {str(e)}")
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"Failed to reset the demo kitchen: {str(e)}")

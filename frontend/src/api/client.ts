@@ -54,8 +54,13 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
     }
 
     if (response.status === 401 && !endpoint.includes('/auth/login') && !endpoint.includes('/auth/signup')) {
+      // Only a session that existed can expire; the anonymous /auth/me check on
+      // page load also gets a 401 and must not show "session expired".
+      const hadSession = inMemoryToken !== null;
       setAuthToken(null);
-      window.dispatchEvent(new CustomEvent('kitcheniq:session_expired'));
+      if (hadSession) {
+        window.dispatchEvent(new CustomEvent('kitcheniq:session_expired'));
+      }
     }
 
     const err = new Error(errorDetail) as Error & { status?: number };

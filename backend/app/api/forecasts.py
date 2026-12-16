@@ -25,6 +25,8 @@ def get_forecast_for_item(
     """
     try:
         return forecast_item_demand(db, item_id, days_ahead)
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

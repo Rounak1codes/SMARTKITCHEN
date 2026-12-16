@@ -113,6 +113,8 @@ def run_migrations(db_path: str = None) -> bool:
         cur.execute("CREATE INDEX IF NOT EXISTS ix_users_role ON users (role)")
         cur.execute("CREATE INDEX IF NOT EXISTS ix_users_status ON users (status)")
 
+        _migrate_to_organizations(cur)
+
         con.commit()
         return True
     except Exception as e:
@@ -121,6 +123,57 @@ def run_migrations(db_path: str = None) -> bool:
         raise e
     finally:
         con.close()
+
+_TENANT_TABLES = [
+    "users", "invite_codes", "items", "batches", "stock_transactions", "recipes",
+    "recipe_ingredients", "menu_plans", "forecast_runs", "item_forecasts",
+    "system_alerts", "purchase_orders", "purchase_order_items", "system_settings",
+]
+
+
+def _migrate_to_organizations(cur) -> None:
+    """
+    Databases created before multi-tenancy: add organization_id to every customer-owned
+    table and move all existing rows into a single organization.
+
+    Limitation: on these old databases item/recipe names, PO numbers and setting keys
+    stay unique across the whole database rather than per organization. New databases
+    get per-organization uniqueness. Phase 3 (Alembic) rebuilds the old constraints.
+    """
+    cur.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    tables = {row[0] for row in cur.fetchall()}
+    if "organizations" not in tables:
+        return  # created by SQLAlchemy create_all() before migrations run
+
+    rows_without_org = 0
+    for table in _TENANT_TABLES + ["audit_logs"]:
+        if table not in tables:
+            continue
+        cur.execute(f"PRAGMA table_info({table})")
+        if "organization_id" not in {col[1] for col in cur.fetchall()}:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN organization_id INTEGER REFERENCES organizations(id)")
+            cur.execute(f"CREATE INDEX IF NOT EXISTS ix_{table}_organization_id ON {table} (organization_id)")
+        if table != "audit_logs":
+            cur.execute(f"SELECT COUNT(*) FROM {table} WHERE organization_id IS NULL")
+            rows_without_org += cur.fetchone()[0]
+
+    if not rows_without_org:
+        return
+
+    # The old single-kitchen data becomes one organization. If it is the bundled demo
+    # data (it has the demo admin login), mark it as the demo kitchen so it can be reset.
+    cur.execute("SELECT COUNT(*) FROM users WHERE email = 'admin@kitcheniq.edu'")
+    is_demo = cur.fetchone()[0] > 0
+    cur.execute(
+        "INSERT INTO organizations (name, is_demo, is_active, created_at) VALUES (?, ?, 1, ?)",
+        ("Demo Kitchen" if is_demo else "My Kitchen", 1 if is_demo else 0, datetime.utcnow()),
+    )
+    org_id = cur.lastrowid
+    for table in _TENANT_TABLES + ["audit_logs"]:
+        if table in tables:
+            cur.execute(f"UPDATE {table} SET organization_id = ? WHERE organization_id IS NULL", (org_id,))
+    print(f"[Migration] Moved existing data into organization #{org_id}.")
+
 
 if __name__ == "__main__":
     print("[*] Running KitchenIQ database migrations...")
