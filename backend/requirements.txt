@@ -1,11 +1,15 @@
-fastapi==0.110.0
-uvicorn[standard]==0.28.0
-sqlalchemy==2.0.28
-pydantic==2.6.4
-pydantic-settings==2.2.1
-python-jose[cryptography]==3.3.0
-bcrypt==4.0.0
-apscheduler==3.10.4
-pandas==2.2.1
-numpy==1.26.4
-scikit-learn==1.4.1.post1
+# Exact versions the test suite passed on. Upgrade deliberately, then run the tests.
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.32
+sqlalchemy==2.1.6
+alembic==1.20.1
+psycopg[binary]==3.3.10
+pydantic==2.14.1
+pydantic-settings==2.16.1
+python-jose[cryptography]==3.5.0
+bcrypt==5.0.0
+apscheduler==3.11.3
+pandas==3.1.0
+numpy==2.4.6
+scikit-learn==1.9.1

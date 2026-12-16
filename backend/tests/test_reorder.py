@@ -1,9 +1,8 @@
 import pytest
 from datetime import date, timedelta
-from sqlalchemy import create_engine
+from backend.tests.testdb import make_test_engine, fresh_schema, drop_schema
 from sqlalchemy.orm import sessionmaker
 
-from backend.app.core.database import Base
 from backend.app.core.tenancy import set_tenant
 from backend.app.models.organization import Organization
 from backend.app.models.inventory import Item, Batch
@@ -11,8 +10,8 @@ from backend.app.services.reorder_engine import compute_purchase_suggestions
 
 @pytest.fixture
 def reorder_db():
-    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
-    Base.metadata.create_all(bind=engine)
+    engine = make_test_engine()
+    fresh_schema(engine)
     TestingSession = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     session = TestingSession()
     # Every row belongs to an organization; seed inside one.
@@ -74,6 +73,8 @@ def reorder_db():
 
     yield session
     session.close()
+    drop_schema(engine)
+    engine.dispose()
 
 def test_purchase_suggestions_formula(reorder_db):
     suggestions = compute_purchase_suggestions(reorder_db)

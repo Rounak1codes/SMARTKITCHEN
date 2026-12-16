@@ -2,11 +2,9 @@ import pytest
 import hashlib
 from datetime import datetime, timedelta
 from fastapi import HTTPException, Response
-from sqlalchemy import create_engine
+from backend.tests.testdb import make_test_engine, fresh_schema, drop_schema
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
-from backend.app.core.database import Base
 from backend.app.core.tenancy import set_tenant
 from backend.app.models.organization import Organization
 from backend.app.core.security import get_password_hash, rate_limiter, token_blacklist
@@ -26,12 +24,7 @@ from backend.app.api.auth import (
     logout,
 )
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool
-)
+engine = make_test_engine()
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 ADMIN_HASH = get_password_hash("AdminPass#2026!")
@@ -41,7 +34,7 @@ DISABLED_HASH = get_password_hash("DisabledPass#2026!")
 
 @pytest.fixture
 def db_session():
-    Base.metadata.create_all(bind=engine)
+    fresh_schema(engine)
     db = TestingSessionLocal()
     # Every row belongs to an organization; seed inside one.
     test_org = Organization(name="Test Kitchen")
@@ -119,7 +112,7 @@ def db_session():
     yield db
 
     db.close()
-    Base.metadata.drop_all(bind=engine)
+    drop_schema(engine)
 
 # ---------------------------------------------------------------------------
 # Test Signup Flows

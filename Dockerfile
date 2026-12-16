@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for KitchenIQ
 # Stage 1: Build Frontend
-FROM node:20-alpine AS frontend-builder
+FROM node:22-alpine AS frontend-builder
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --prefer-offline
@@ -29,6 +29,7 @@ COPY backend/requirements.txt ./backend/
 RUN pip install --no-cache-dir -r backend/requirements.txt
 
 # Copy backend application code, brand assets, and compiled frontend assets
+COPY alembic.ini ./
 COPY backend/ ./backend/
 COPY ml/ ./ml/
 COPY scripts/seed_admin.py ./scripts/seed_admin.py
@@ -41,7 +42,7 @@ LABEL org.opencontainers.image.title="KitchenIQ" \
       org.opencontainers.image.icon="/brand/icon-512.png"
 
 # Setup data directory and set permissions for non-root user.
-# No data is baked into the image: tables are created on first start, and the
+# No data is baked into the image: migrations build the schema on first start, and the
 # first admin comes from INITIAL_ADMIN_* (or demo data if SEED_DEMO_DATA=true).
 RUN mkdir -p /app/data && chown -R kitcheniq:kitcheniq /app
 

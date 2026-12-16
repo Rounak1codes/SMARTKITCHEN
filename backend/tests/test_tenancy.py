@@ -9,17 +9,16 @@ from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from backend.tests.testdb import make_test_engine, fresh_schema, drop_schema
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 import backend.app.models  # noqa: F401
-from backend.app.core.database import Base, get_db
+from backend.app.core.database import get_db
 from backend.app.core.security import create_access_token, get_password_hash
 from backend.app.main import app
 from backend.app.models import Batch, Item, Organization, StockTransaction, SystemAlert, User
 
-engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+engine = make_test_engine()
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
@@ -56,7 +55,7 @@ def _seed_org(db, name, is_demo=False):
 
 @pytest.fixture
 def two_orgs():
-    Base.metadata.create_all(bind=engine)
+    fresh_schema(engine)
     app.dependency_overrides[get_db] = _override_get_db
     db = TestingSessionLocal()
     a = _seed_org(db, "Alpha Mess")
@@ -64,7 +63,7 @@ def two_orgs():
     db.close()
     yield TestClient(app), a, b
     app.dependency_overrides.clear()
-    Base.metadata.drop_all(bind=engine)
+    drop_schema(engine)
 
 
 def _unscoped():

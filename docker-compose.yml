@@ -1,4 +1,21 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: kitcheniq-db
+    environment:
+      - POSTGRES_DB=kitcheniq
+      - POSTGRES_USER=kitcheniq
+      # Required: compose refuses to start without it.
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+    volumes:
+      - kitcheniq_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kitcheniq -d kitcheniq"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   kitcheniq:
     build:
       context: .
@@ -8,22 +25,23 @@ services:
       org.opencontainers.image.title: "KitchenIQ"
       org.opencontainers.image.description: "Smart Kitchen Inventory & FEFO Dispatch"
       org.opencontainers.image.icon: "/brand/icon-512.png"
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
     environment:
       - ENVIRONMENT=production
       # Required: compose refuses to start without a SECRET_KEY in .env or the shell.
       - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY in .env (see .env.example)}
-      - DATABASE_URL=sqlite:////app/data/kitcheniq.db
+      - DATABASE_URL=postgresql+psycopg://kitcheniq:${POSTGRES_PASSWORD}@db:5432/kitcheniq
       - CORS_ORIGINS=${CORS_ORIGINS:-}
       - SEED_DEMO_DATA=${SEED_DEMO_DATA:-false}
       - INITIAL_ORGANIZATION_NAME=${INITIAL_ORGANIZATION_NAME:-My Kitchen}
       - INITIAL_ADMIN_NAME=${INITIAL_ADMIN_NAME:-}
       - INITIAL_ADMIN_EMAIL=${INITIAL_ADMIN_EMAIL:-}
       - INITIAL_ADMIN_PASSWORD=${INITIAL_ADMIN_PASSWORD:-}
-    volumes:
-      - kitcheniq_data:/app/data
     restart: unless-stopped
 
 volumes:
-  kitcheniq_data:
+  kitcheniq_pgdata:

@@ -1,10 +1,8 @@
 import pytest
-from sqlalchemy import create_engine
+from backend.tests.testdb import make_test_engine, fresh_schema, drop_schema
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 from fastapi import HTTPException
 
-from backend.app.core.database import Base
 from backend.app.models.user import User
 from backend.app.schemas.user import (
     LoginRequest,
@@ -25,18 +23,12 @@ from backend.app.core.security import (
 from backend.app.api.auth import login, signup, forgot_password, reset_password, logout
 from backend.app.models.organization import Organization
 
-# Test DB Setup with StaticPool
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool
-)
+engine = make_test_engine()
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 @pytest.fixture
 def db_session():
-    Base.metadata.create_all(bind=engine)
+    fresh_schema(engine)
     session = TestingSessionLocal()
     org = Organization(name="Test Kitchen")
     session.add(org)
@@ -54,7 +46,7 @@ def db_session():
     session.commit()
     yield session
     session.close()
-    Base.metadata.drop_all(bind=engine)
+    drop_schema(engine)
 
 def test_bcrypt_hashing_and_verification():
     pw = "P@ssw0rdSecure!2026"

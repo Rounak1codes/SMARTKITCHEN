@@ -1,10 +1,9 @@
 import pytest
 from datetime import datetime, timedelta, timezone
-from sqlalchemy import create_engine
+from backend.tests.testdb import make_test_engine, fresh_schema, drop_schema
 from sqlalchemy.orm import sessionmaker
 from fastapi import Response
 
-from backend.app.core.database import Base
 from backend.app.core.tenancy import set_tenant
 from backend.app.models.organization import Organization
 from backend.app.core.security import get_password_hash, verify_password
@@ -22,13 +21,12 @@ from backend.app.schemas.user import (
 from fastapi import HTTPException
 
 # In-memory test database
-SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
-engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+engine = make_test_engine()
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 @pytest.fixture(scope="function")
 def db_session():
-    Base.metadata.create_all(bind=engine)
+    fresh_schema(engine)
     db = TestingSessionLocal()
     # Every row belongs to an organization; seed inside one.
     test_org = Organization(name="Test Kitchen")
@@ -40,7 +38,7 @@ def db_session():
         yield db
     finally:
         db.close()
-        Base.metadata.drop_all(bind=engine)
+        drop_schema(engine)
 
 def _as_request_from(db, user):
     """Calling route functions directly skips get_current_user, which is what scopes a

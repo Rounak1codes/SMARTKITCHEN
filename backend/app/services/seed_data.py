@@ -241,7 +241,7 @@ def _seed_demo_rows(db: Session) -> None:
             email="admin@kitcheniq.edu",
             name="Demo Administrator",
             hashed_password=get_password_hash("admin123"),
-            role="admin",
+            role="administrator",
             is_active=True
         ),
         User(
@@ -255,7 +255,7 @@ def _seed_demo_rows(db: Session) -> None:
             email="staff@kitcheniq.edu",
             name="Demo Store Staff",
             hashed_password=get_password_hash("staff123"),
-            role="store_staff",
+            role="store_operator",
             is_active=True
         )
     ]
@@ -462,9 +462,9 @@ def _seed_demo_rows(db: Session) -> None:
     print("Database seeding completed successfully!")
 
 if __name__ == "__main__":
-    from backend.app.core.database import Base, engine
-    import backend.app.models  # noqa: F401  (register every table)
-    Base.metadata.create_all(bind=engine)
+    from backend.app.core.database import engine
+    from backend.app.core.db_migrate import init_database
+    init_database(engine)
     db = SessionLocal()
     try:
         seed_database(db)

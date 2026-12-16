@@ -14,8 +14,8 @@ try:
 except ImportError:
     pass
 
-from backend.app.core.database import SessionLocal, Base, engine
-from backend.app.core.migrations import run_migrations
+from backend.app.core.database import SessionLocal, engine
+from backend.app.core.db_migrate import init_database
 from backend.app.core.security import get_password_hash, validate_password_strength
 import backend.app.models  # noqa: F401  (register every table before create_all)
 from backend.app.models.organization import Organization
@@ -51,8 +51,7 @@ def seed_admin() -> int:
         return 1
 
     # Ensure database schema is migrated
-    Base.metadata.create_all(bind=engine)
-    run_migrations()
+    init_database(engine)
 
     db = SessionLocal()
     try:

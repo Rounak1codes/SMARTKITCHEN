@@ -15,10 +15,9 @@ def run_migrations(db_path: str = None) -> bool:
     """
     if db_path is None:
         raw_url = settings.DATABASE_URL
-        if raw_url.startswith("sqlite:///"):
-            db_path = raw_url.replace("sqlite:///", "")
-        else:
-            db_path = "kitcheniq.db"
+        if not raw_url.startswith("sqlite:///"):
+            return True  # these SQLite-only fixes never apply to other databases
+        db_path = raw_url.replace("sqlite:///", "")
 
     if not os.path.isabs(db_path):
         db_path = os.path.abspath(db_path)

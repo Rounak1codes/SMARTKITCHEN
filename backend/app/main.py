@@ -9,9 +9,10 @@ from fastapi.staticfiles import StaticFiles
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from backend.app.core.config import settings
-from backend.app.core.database import Base, engine, SessionLocal
+from backend.app.core.database import engine, SessionLocal
+from backend.app.core.db_migrate import init_database
 from backend.app.core.tenancy import set_tenant
-import backend.app.models  # noqa: F401  (register every table before create_all)
+import backend.app.models  # noqa: F401  (register every table)
 from backend.app.models.organization import Organization
 from backend.app.services.expiry_scheduler import scan_and_generate_alerts
 
@@ -41,13 +42,9 @@ def scheduled_daily_scan():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: ensure tables exist and migrations are applied
-    Base.metadata.create_all(bind=engine)
-    try:
-        from backend.app.core.migrations import run_migrations
-        run_migrations()
-    except Exception as e:
-        print(f"Migration notice: {e}")
+    # Startup: bring the schema up to date. A failure here stops the app on purpose:
+    # serving requests against a half-migrated database would be worse.
+    init_database(engine)
 
     # Load the demo kitchen into an empty database. Off by default in production,
     # because the demo data includes logins with well-known passwords.
