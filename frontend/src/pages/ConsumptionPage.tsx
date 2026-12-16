@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { 
   Utensils, Download, ArrowDownRight 
 } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, API_BASE_URL } from '../api/client';
 import { 
   PageHeader, Card, StatCard, Button, SegmentedControl, 
   Select, Table, TableHeader, TableBody, TableRow, TableHead, 
@@ -49,7 +49,7 @@ export const ConsumptionPage: React.FC = () => {
   }, [selectedMeal, daysFilter]);
 
   const handleExportCsv = () => {
-    window.open(`http://127.0.0.1:8000/api/v1/reports/consumption/csv?days=${daysFilter}`, '_blank');
+    window.open(`${API_BASE_URL}/reports/consumption/csv?days=${daysFilter}`, '_blank');
   };
 
   return (

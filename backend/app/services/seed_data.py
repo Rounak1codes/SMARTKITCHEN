@@ -208,7 +208,7 @@ def seed_database(db: Session, force_reset: bool = True):
     users = [
         User(
             email="admin@kitcheniq.edu",
-            name="Prof. Pradeep Kumar GM (Admin)",
+            name="Demo Administrator",
             hashed_password=get_password_hash("admin123"),
             role="admin",
             is_active=True

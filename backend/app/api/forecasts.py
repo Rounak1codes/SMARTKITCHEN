@@ -65,7 +65,7 @@ def get_all_forecasts_summary(
         })
 
     return {
-        "dataset_notice": "Simulated Institutional Benchmark Dataset (Dept. of CSBS, BMSIT&M)",
+        "dataset_notice": "Simulated Institutional Benchmark Dataset",
         "items": summaries
     }
 

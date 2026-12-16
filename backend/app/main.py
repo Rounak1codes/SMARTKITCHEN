@@ -38,25 +38,36 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         print(f"Migration notice: {e}")
 
-    # Auto-seed initial demo dataset if database is newly initialized
-    db = SessionLocal()
-    try:
-        from backend.app.models.inventory import Item
-        if db.query(Item).count() == 0:
-            from backend.app.services.seed_data import seed_database
-            seed_database(db, force_reset=False)
-    except Exception as e:
-        print(f"Auto-seed check notice: {e}")
-    finally:
-        db.close()
-
-    # Seed initial administrator if credentials are configured in environment or .env
-    if os.getenv("INITIAL_ADMIN_PASSWORD"):
+    # Load the demo kitchen into an empty database. Off by default in production,
+    # because the demo data includes logins with well-known passwords.
+    if settings.seed_demo_data:
+        db = SessionLocal()
         try:
-            from scripts.seed_admin import seed_admin
-            seed_admin()
+            from backend.app.models.inventory import Item
+            if db.query(Item).count() == 0:
+                from backend.app.services.seed_data import seed_database
+                seed_database(db, force_reset=False)
         except Exception as e:
-            print(f"Admin seed notice: {e}")
+            print(f"Auto-seed check notice: {e}")
+        finally:
+            db.close()
+
+    # Create the first administrator from INITIAL_ADMIN_* if that account doesn't exist yet.
+    # Only creates, never resets: running scripts/seed_admin.py by hand resets the password.
+    admin_email = (os.getenv("INITIAL_ADMIN_EMAIL") or "").strip().lower()  # same normalisation as seed_admin
+    if os.getenv("INITIAL_ADMIN_PASSWORD") and admin_email:
+        db = SessionLocal()
+        try:
+            from backend.app.models.user import User
+            admin_missing = db.query(User).filter(User.email == admin_email).first() is None
+        finally:
+            db.close()
+        if admin_missing:
+            try:
+                from scripts.seed_admin import seed_admin
+                seed_admin()
+            except Exception as e:
+                print(f"Admin seed notice: {e}")
 
     try:
         scheduler.add_job(scheduled_daily_scan, "interval", hours=24, id="daily_expiry_scan")
@@ -130,18 +141,12 @@ def custom_redoc_html():
         redoc_favicon_url=favicon,
     )
 
-# CORS setup - Explicit origins & regex for credentials: 'include' support
+# CORS: the bundled frontend is same-origin and needs no CORS. Extra origins come
+# from CORS_ORIGINS; any localhost port is allowed outside production for dev servers.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000"
-    ],
-    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=None if settings.is_production else r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -156,6 +161,8 @@ async def add_security_headers(request, call_next):
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    if settings.is_production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
 # Register routers
@@ -174,16 +181,27 @@ app.include_router(reports.router, prefix=settings.API_V1_STR)
 app.include_router(admin.router, prefix=settings.API_V1_STR)
 app.include_router(dashboard.router, prefix=settings.API_V1_STR)
 
-@app.get("/")
-def root():
-    return {
-        "system": settings.PROJECT_NAME,
-        "department": settings.DEPARTMENT,
-        "academic_year": settings.ACADEMIC_YEAR,
-        "status": "operational",
-        "docs": "/docs"
-    }
+@app.get("/api")
+def api_root():
+    return {"system": settings.PROJECT_NAME, "status": "operational", "docs": "/docs"}
 
 @app.get("/api/health")
 def health_check():
     return {"status": "healthy", "service": "kitcheniq-backend"}
+
+
+# Serve the built React app (frontend/dist) from the same origin, so one container
+# runs the whole product. Must stay last: the catch-all hands unknown paths to the
+# client-side router. In development Vite serves the frontend instead.
+_DIST_DIR = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if (_DIST_DIR / "index.html").exists():
+    from fastapi import HTTPException
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not Found")
+        candidate = (_DIST_DIR / full_path).resolve()
+        if full_path and candidate.is_file() and candidate.is_relative_to(_DIST_DIR):
+            return FileResponse(str(candidate))
+        return FileResponse(str(_DIST_DIR / "index.html"))

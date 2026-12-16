@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse, HTMLResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
+from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.models.inventory import Item, Batch
 from backend.app.models.transaction import StockTransaction
@@ -180,7 +181,7 @@ def print_view_report(
             {logo_svg}
             <div>
                 <div class="brand">Kitchen<span>IQ</span> — Institutional Dining System</div>
-                <div class="meta">BMSIT&M Hostel & Dining Complex | Dept. of CSBS | Date: {today.strftime('%d %B %Y')}</div>
+                <div class="meta">{settings.PROJECT_NAME} | Date: {today.strftime('%d %B %Y')}</div>
             </div>
         </div>
         <h2>{title}</h2>

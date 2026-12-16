@@ -1,7 +1,7 @@
-// Prefer same-origin /api/v1 when running in the browser (handled via Vite proxy in dev)
-const API_BASE_URL = typeof window !== 'undefined' && window.location.port === '5173'
-  ? '/api/v1'
-  : 'http://127.0.0.1:8000/api/v1';
+// Same-origin by default: the backend serves the built app in production, and the
+// Vite dev server proxies /api to the backend. Set VITE_API_BASE_URL only when the
+// API lives on a different host.
+export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 
 let inMemoryToken: string | null = null;
 try {

@@ -328,7 +328,7 @@ def _compute_forecast_for_item_data(
         forecast_points=forecast_points,
         total_forecast_7d=round(total_7d, 1),
         total_forecast_14d=round(total_14d, 1),
-        is_simulated_note="Simulated Benchmark Dataset (Academic Research Context)",
+        is_simulated_note="Simulated Benchmark Dataset",
         last_retrained_at=datetime.utcnow()
     )
     with _FORECAST_CACHE_LOCK:

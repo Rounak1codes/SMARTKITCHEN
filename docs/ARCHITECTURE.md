@@ -5,7 +5,7 @@
 # KitchenIQ System Architecture & Technical Specification
 
 ## 1. System Overview
-**KitchenIQ** is a production-grade institutional kitchen inventory and demand forecasting platform developed for the **EVS Academic Project (2026-27)**, Dept. of Computer Science and Business Systems (CSBS), **BMS Institute of Technology & Management (BMSIT&M)**.
+**KitchenIQ** is an inventory and demand forecasting platform for institutional kitchens: hostel messes, canteens, corporate cafeterias and hospital kitchens.
 
 ```mermaid
 graph TD

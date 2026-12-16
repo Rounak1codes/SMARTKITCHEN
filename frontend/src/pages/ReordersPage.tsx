@@ -3,7 +3,7 @@ import {
   ShoppingCart, Download, CheckCircle2, 
   Building2, FileText, Plus 
 } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, API_BASE_URL } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { 
   PageHeader, Card, CardHeader, CardTitle, CardDescription, 
@@ -62,7 +62,7 @@ export const ReordersPage: React.FC = () => {
   };
 
   const handleExportPoCsv = (poId: number) => {
-    window.open(`http://127.0.0.1:8000/api/v1/reorders/orders/${poId}/export/csv`, '_blank');
+    window.open(`${API_BASE_URL}/reorders/orders/${poId}/export/csv`, '_blank');
   };
 
   return (

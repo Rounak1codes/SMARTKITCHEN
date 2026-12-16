@@ -3,10 +3,11 @@ import {
   FileText, Download, Printer, Table as TableIcon, 
   Trash2, Utensils 
 } from 'lucide-react';
-import { 
-  PageHeader, Card, CardHeader, CardTitle, CardDescription, 
-  CardContent, Button 
+import {
+  PageHeader, Card, CardHeader, CardTitle, CardDescription,
+  CardContent, Button
 } from '../components/ui';
+import { API_BASE_URL } from '../api/client';
 
 export const ReportsPage: React.FC = () => {
   const reportsList = [
@@ -15,32 +16,32 @@ export const ReportsPage: React.FC = () => {
       title: 'Current Master Stock & Valuation Ledger',
       desc: 'Complete inventory ledger with item categories, usable vs expired quantities, cost valuation, and storage bay mapping.',
       icon: TableIcon,
-      csvUrl: 'http://127.0.0.1:8000/api/v1/reports/stock/csv',
-      printUrl: 'http://127.0.0.1:8000/api/v1/reports/print-view?report_type=stock',
+      csvUrl: `${API_BASE_URL}/reports/stock/csv`,
+      printUrl: `${API_BASE_URL}/reports/print-view?report_type=stock`,
     },
     {
       id: 'wastage',
       title: 'Food Wastage & Spoilage Audit Log',
       desc: 'Audit report of all discarded food items categorized by root cause (expired, spoiled, over-prepared), quantity, and monetary loss.',
       icon: Trash2,
-      csvUrl: 'http://127.0.0.1:8000/api/v1/reports/wastage/csv?days=60',
-      printUrl: 'http://127.0.0.1:8000/api/v1/reports/print-view?report_type=stock',
+      csvUrl: `${API_BASE_URL}/reports/wastage/csv?days=60`,
+      printUrl: `${API_BASE_URL}/reports/print-view?report_type=stock`,
     },
     {
       id: 'consumption',
       title: 'Dining Consumption & Headcount Ledger',
       desc: 'Detailed log of ingredients issued per meal service (Breakfast, Lunch, Snacks, Dinner) with diner headcounts and batch references.',
       icon: Utensils,
-      csvUrl: 'http://127.0.0.1:8000/api/v1/reports/consumption/csv?days=30',
-      printUrl: 'http://127.0.0.1:8000/api/v1/reports/print-view?report_type=stock',
+      csvUrl: `${API_BASE_URL}/reports/consumption/csv?days=30`,
+      printUrl: `${API_BASE_URL}/reports/print-view?report_type=stock`,
     },
     {
       id: 'inventory_master',
       title: 'Full Catalog Master Specification',
       desc: 'Master items catalog with reorder levels, safety stocks, lead times, and preferred suppliers for bulk ERP and procurement integration.',
       icon: FileText,
-      csvUrl: 'http://127.0.0.1:8000/api/v1/items/export/csv',
-      printUrl: 'http://127.0.0.1:8000/api/v1/reports/print-view?report_type=stock',
+      csvUrl: `${API_BASE_URL}/items/export/csv`,
+      printUrl: `${API_BASE_URL}/reports/print-view?report_type=stock`,
     }
   ];
 

@@ -4,7 +4,7 @@ import {
   Package, Search, Download, Plus, ChevronDown, ChevronUp, 
   MapPin, X, SlidersHorizontal 
 } from 'lucide-react';
-import { apiFetch } from '../api/client';
+import { apiFetch, API_BASE_URL } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { 
   PageHeader, Card, Button, Input, Select, Badge, 
@@ -61,7 +61,7 @@ export const InventoryPage: React.FC = () => {
   }, [selectedCategory, statusFilter, sortBy, search]);
 
   const handleExportCsv = () => {
-    window.open('http://127.0.0.1:8000/api/v1/items/export/csv', '_blank');
+    window.open(`${API_BASE_URL}/items/export/csv`, '_blank');
   };
 
   const handleCreateItem = async (e: React.FormEvent) => {

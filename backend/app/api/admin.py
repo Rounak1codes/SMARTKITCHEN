@@ -493,7 +493,7 @@ def reset_demo_data(
         )
         return {
             "success": True,
-            "message": "Demo data successfully re-seeded to pristine academic state with 60+ items, batches, menus, and 180-day history."
+            "message": "Demo data successfully re-seeded to the demo kitchen with 60+ items, batches, menus, and 180-day history."
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to reset database: {str(e)}")

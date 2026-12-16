@@ -45,3 +45,6 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 
+
+# Local database backups
+kitcheniq-backups/

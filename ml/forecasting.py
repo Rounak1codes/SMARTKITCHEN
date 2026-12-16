@@ -1,8 +1,5 @@
 """
 KitchenIQ ML Demand Forecasting Engine
-Academic Context: EVS Project, Dept. of CSBS, BMSIT&M (2026-27)
-Team: Priyanshu Shekhar, Rohit Kumar Yadav, Rounak Samanta, Mohd Umair Faiyaz
-Guide: Prof. Pradeep Kumar GM
 
 Models compared:
 1. Baseline: 7-Day Moving Average / Naive Seasonal

@@ -56,10 +56,10 @@
 5. Open **Reorders & POs** (`/app/reorders`) to view supplier-grouped purchase suggestions.
 6. Click **"Generate Purchase Order"** to produce an official PO and export to CSV/print.
 
-### Flow E: Reviewing Academic Evaluation Targets
+### Flow E: Reviewing Evaluation Targets
 1. Open **Evaluation Targets** (`/app/impact`).
 2. Review progress on the 3 evaluation targets:
    - Target A: 30% fewer stock-out / overstock incidents
    - Target B: 95% reorder alert accuracy
    - Target C: 50% less stock-checking time
-3. Read the visible academic research note: *"These are evaluation targets, not achieved results. They are checked by comparing the manual process with the system on recorded or simulated data."*
+3. Read the visible note: *"These are evaluation targets, not achieved results. They are checked by comparing the manual process with the system on recorded or simulated data."*

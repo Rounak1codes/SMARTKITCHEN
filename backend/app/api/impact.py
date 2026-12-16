@@ -20,7 +20,7 @@ def get_evaluation_metrics(
 ):
     """
     Computes comparative evaluation metrics between the legacy manual register/spreadsheet process
-    and KitchenIQ on simulated benchmark data, measured against the 3 academic targets.
+    and KitchenIQ on simulated benchmark data, measured against the 3 evaluation targets.
     """
     # 1. Target A: 30% fewer stock-out / overstock incidents
     manual_incidents = 42
@@ -54,18 +54,6 @@ def get_evaluation_metrics(
 
     return {
         "disclaimer": DISCLAIMER_NOTE,
-        "academic_context": {
-            "project": "EVS Project 2026-27",
-            "department": "Dept. of Computer Science and Business Systems (CSBS)",
-            "institution": "BMSIT&M, Bengaluru",
-            "guide": "Prof. Pradeep Kumar GM, Assistant Professor",
-            "team": [
-                {"name": "Priyanshu Shekhar", "usn": "1BY24CB042"},
-                {"name": "Rohit Kumar Yadav", "usn": "1BY24CB048"},
-                {"name": "Rounak Samanta", "usn": "1BY24CB049"},
-                {"name": "Mohd Umair Faiyaz", "usn": "1BY24CB027"}
-            ]
-        },
         "targets": [
             {
                 "id": "target_a",

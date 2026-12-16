@@ -1,6 +1,6 @@
 """
 KitchenIQ End-to-End Acceptance Checks Test Script
-Validates all 8 acceptance criteria required for academic evaluation.
+Validates the 8 product acceptance criteria against a running server.
 """
 
 import httpx

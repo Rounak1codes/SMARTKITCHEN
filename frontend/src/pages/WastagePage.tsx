@@ -7,7 +7,7 @@ import {
   ResponsiveContainer, BarChart, Bar, 
   Tooltip, XAxis, YAxis, CartesianGrid 
 } from 'recharts';
-import { apiFetch } from '../api/client';
+import { apiFetch, API_BASE_URL } from '../api/client';
 import { 
   PageHeader, Card, CardHeader, CardTitle, CardDescription, 
   CardContent, StatCard, Button, Select, Table, TableHeader, 
@@ -52,7 +52,7 @@ export const WastagePage: React.FC = () => {
   }, [reasonFilter]);
 
   const handleExportCsv = () => {
-    window.open('http://127.0.0.1:8000/api/v1/reports/wastage/csv?days=90', '_blank');
+    window.open(`${API_BASE_URL}/reports/wastage/csv?days=90`, '_blank');
   };
 
   return (
