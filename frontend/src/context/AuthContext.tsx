@@ -1,110 +1,189 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { apiFetch } from '../api/client';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { apiFetch, setAuthToken } from '../api/client';
 
-export type UserRole = 'admin' | 'kitchen_manager' | 'store_staff';
+export type UserRole = 'administrator' | 'kitchen_manager' | 'store_operator';
 
 export interface UserProfile {
+  id: number;
   email: string;
   name: string;
   role: UserRole;
+  requested_role?: string;
+  status: string;
+  must_change_password: boolean;
+  created_at: string;
+  last_login_at?: string;
 }
 
 interface AuthResponse {
   access_token: string;
   token_type: string;
-  role: UserRole;
+  role: string;
   user_name: string;
   email: string;
+  status: string;
+  must_change_password: boolean;
 }
 
 interface AuthContextType {
   user: UserProfile | null;
-  token: string | null;
-  role: UserRole;
+  role: UserRole | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-  switchDemoRole: (role: 'admin' | 'manager' | 'staff') => Promise<void>;
-  canAccess: (allowedRoles: UserRole[]) => boolean;
+  isLoading: boolean;
+  sessionExpiredNotice: string | null;
+  clearSessionExpiredNotice: () => void;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<UserProfile>;
+  logout: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string, confirmPassword?: string) => Promise<void>;
+  refreshProfile: () => Promise<UserProfile | null>;
+  canAccess: (allowedRoles: (UserRole | string)[]) => boolean;
 }
-
-const DEFAULT_USER: UserProfile = {
-  email: 'manager@kitcheniq.edu',
-  name: 'Priyanshu Shekhar (Kitchen Manager)',
-  role: 'kitchen_manager',
-};
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('kitcheniq_token'));
-  const [user, setUser] = useState<UserProfile>(() => {
-    const saved = localStorage.getItem('kitcheniq_user');
-    return saved ? JSON.parse(saved) : DEFAULT_USER;
-  });
+function normalizeRole(r?: string): UserRole {
+  if (!r) return 'store_operator';
+  const lower = r.toLowerCase();
+  if (lower === 'admin' || lower === 'administrator') return 'administrator';
+  if (lower === 'kitchen_manager' || lower === 'manager') return 'kitchen_manager';
+  return 'store_operator';
+}
 
-  // Automatically acquire an active demo token on initial load if none exists
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
+
+  // Clear legacy tokens or mock state from localStorage
   useEffect(() => {
-    if (!token) {
-      switchDemoRole('manager');
+    localStorage.removeItem('kitcheniq_token');
+    localStorage.removeItem('kitcheniq_user');
+  }, []);
+
+  // Fetch current user from server /auth/me using httpOnly cookie or session token
+  const refreshProfile = useCallback(async (): Promise<UserProfile | null> => {
+    try {
+      const data = await apiFetch<UserProfile>('/auth/me');
+      const normalized: UserProfile = {
+        ...data,
+        role: normalizeRole(data.role),
+      };
+      setUser(normalized);
+      return normalized;
+    } catch {
+      setAuthToken(null);
+      setUser(null);
+      return null;
+    } finally {
+      setIsLoading(false);
     }
   }, []);
 
-  const login = async (email: string, password: string) => {
+  // Initialize session on mount
+  useEffect(() => {
+    refreshProfile();
+  }, [refreshProfile]);
+
+  // Listen for global session expiry events from apiFetch (401s)
+  useEffect(() => {
+    const handleExpired = () => {
+      setAuthToken(null);
+      setUser(null);
+      setSessionExpiredNotice('Your session expired. Please sign in again.');
+    };
+    window.addEventListener('kitcheniq:session_expired', handleExpired);
+    return () => window.removeEventListener('kitcheniq:session_expired', handleExpired);
+  }, []);
+
+  const login = async (email: string, password: string, rememberMe: boolean = false): Promise<UserProfile> => {
     const res = await apiFetch<AuthResponse>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        password,
+        remember_me: rememberMe,
+      }),
     });
+
+    if (res.access_token) {
+      setAuthToken(res.access_token);
+    }
+
     const profile: UserProfile = {
+      id: 0,
       email: res.email,
       name: res.user_name,
-      role: res.role,
+      role: normalizeRole(res.role),
+      status: res.status || 'active',
+      must_change_password: Boolean(res.must_change_password),
+      created_at: new Date().toISOString(),
     };
-    setToken(res.access_token);
+
+    // Immediately update state so route guards recognize authenticated status
     setUser(profile);
-    localStorage.setItem('kitcheniq_token', res.access_token);
-    localStorage.setItem('kitcheniq_user', JSON.stringify(profile));
-  };
+    setSessionExpiredNotice(null);
 
-  const logout = () => {
-    setToken(null);
-    localStorage.removeItem('kitcheniq_token');
-    localStorage.removeItem('kitcheniq_user');
-  };
-
-  const switchDemoRole = async (demoRole: 'admin' | 'manager' | 'staff') => {
+    // Enrich with full /auth/me record (e.g. user id, server timestamps)
     try {
-      const res = await apiFetch<AuthResponse>(`/auth/demo/${demoRole}`);
-      const profile: UserProfile = {
-        email: res.email,
-        name: res.user_name,
-        role: res.role,
+      const verified = await apiFetch<UserProfile>('/auth/me');
+      const normalized: UserProfile = {
+        ...verified,
+        role: normalizeRole(verified.role),
       };
-
-      setToken(res.access_token);
-      setUser(profile);
-      localStorage.setItem('kitcheniq_token', res.access_token);
-      localStorage.setItem('kitcheniq_user', JSON.stringify(profile));
-    } catch (e) {
-      console.error('Failed to switch demo role:', e);
+      setUser(normalized);
+      return normalized;
+    } catch {
+      return profile;
     }
   };
 
-  const canAccess = (allowedRoles: UserRole[]) => {
-    if (!user) return true;
-    return allowedRoles.includes(user.role);
+  const logout = async () => {
+    try {
+      await apiFetch('/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore
+    } finally {
+      setAuthToken(null);
+      setUser(null);
+      setSessionExpiredNotice(null);
+    }
   };
+
+  const changePassword = async (currentPassword: string, newPassword: string, confirmPassword?: string) => {
+    await apiFetch('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      }),
+    });
+    if (user) {
+      setUser({ ...user, must_change_password: false });
+    }
+  };
+
+  const canAccess = (allowedRoles: (UserRole | string)[]): boolean => {
+    if (!user) return false;
+    const currentNorm = normalizeRole(user.role);
+    return allowedRoles.some((r) => normalizeRole(r) === currentNorm);
+  };
+
+  const clearSessionExpiredNotice = () => setSessionExpiredNotice(null);
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        token,
-        role: user?.role || 'kitchen_manager',
-        isAuthenticated: true,
+        role: user ? normalizeRole(user.role) : null,
+        isAuthenticated: !!user && user.status === 'active',
+        isLoading,
+        sessionExpiredNotice,
+        clearSessionExpiredNotice,
         login,
         logout,
-        switchDemoRole,
+        changePassword,
+        refreshProfile,
         canAccess,
       }}
     >

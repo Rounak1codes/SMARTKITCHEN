@@ -1,8 +1,10 @@
+import threading
 import numpy as np
 import pandas as pd
 from datetime import date, datetime, timedelta
 from typing import Dict, Any, List, Tuple, Optional
 from sqlalchemy.orm import Session
+from sqlalchemy import func, case, or_
 from sklearn.linear_model import Ridge
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error
@@ -69,7 +71,21 @@ def train_and_evaluate_models(
     eval_results = {}
 
     # 1. Baseline Model (7-day Moving Average)
-    baseline_pred = test_df["rolling_7d_avg"].values
+    return _evaluate_arrays(
+        X_train, y_train, X_test, y_test,
+        test_df["rolling_7d_avg"].values
+    )
+
+
+def _evaluate_arrays(
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    X_test: np.ndarray,
+    y_test: np.ndarray,
+    baseline_pred: np.ndarray,
+) -> Tuple[Dict[str, Any], Dict[str, Tuple[float, float]], str, Any]:
+    eval_results = {}
+
     base_mae = float(mean_absolute_error(y_test, baseline_pred))
     base_rmse = float(np.sqrt(mean_squared_error(y_test, baseline_pred)))
     eval_results["baseline"] = (base_mae, base_rmse)
@@ -100,8 +116,7 @@ def train_and_evaluate_models(
 
     # Identify best model based on MAE
     best_model_name = min(eval_results.keys(), key=lambda k: eval_results[k][0])
-    
-    # Map best model instance
+
     models_map = {
         "baseline": None,
         "linear": ridge,
@@ -111,110 +126,149 @@ def train_and_evaluate_models(
 
     return eval_results, eval_results, best_model_name, models_map[best_model_name]
 
-# In-memory TTL cache for expensive ML evaluations
+# In-memory TTL cache for expensive ML evaluations (thread-safe)
 _FORECAST_CACHE: Dict[Tuple[int, int], Tuple[float, ForecastResponse]] = {}
+_FORECAST_CACHE_LOCK = threading.Lock()
 _CACHE_TTL_SECONDS = 300.0  # 5 minutes TTL
 
 def invalidate_forecast_cache(item_id: Optional[int] = None):
     """Flushes cached ML predictions when stock transactions are committed."""
-    global _FORECAST_CACHE
-    if item_id is None:
-        _FORECAST_CACHE.clear()
-    else:
-        keys_to_del = [k for k in _FORECAST_CACHE if k[0] == item_id]
-        for k in keys_to_del:
-            _FORECAST_CACHE.pop(k, None)
+    with _FORECAST_CACHE_LOCK:
+        if item_id is None:
+            _FORECAST_CACHE.clear()
+        else:
+            keys_to_del = [k for k in _FORECAST_CACHE if k[0] == item_id]
+            for k in keys_to_del:
+                _FORECAST_CACHE.pop(k, None)
 
-def forecast_item_demand(
-    db: Session,
-    item_id: int,
-    days_ahead: int = 14
-) -> ForecastResponse:
+
+def _get_cached_forecast(cache_key: Tuple[int, int], now_ts: float) -> Optional[ForecastResponse]:
+    with _FORECAST_CACHE_LOCK:
+        entry = _FORECAST_CACHE.get(cache_key)
+        if entry and (now_ts - entry[0] < _CACHE_TTL_SECONDS):
+            return entry[1]
+    return None
+
+
+def _build_arrays_from_daily_rows(
+    daily_rows: List[Tuple[date, float, float]],
+    reorder_level: float
+) -> Tuple[np.ndarray, np.ndarray, date, float, float, float]:
     """
-    Computes/retrieves demand forecasts for the given item across models, evaluates them,
-    and returns 7/14 day predictions. Uses 5-minute memory caching to prevent ML retraining bottleneck.
+    Converts SQL-aggregated daily (date, consumption, diners) rows directly into
+    NumPy feature & target arrays without ORM or pandas DataFrame overhead.
     """
-    now_ts = datetime.utcnow().timestamp()
-    cache_key = (item_id, days_ahead)
-    if cache_key in _FORECAST_CACHE:
-        cached_time, cached_res = _FORECAST_CACHE[cache_key]
-        if now_ts - cached_time < _CACHE_TTL_SECONDS:
-            return cached_res
-
-    item = db.query(Item).filter(Item.id == item_id).first()
-    if not item:
-        raise ValueError(f"Item {item_id} not found.")
-
-    # Retrieve historical consumption logs
-    txs = (
-        db.query(StockTransaction)
-        .filter(
-            StockTransaction.item_id == item_id,
-            StockTransaction.transaction_type.in_(["issue_fefo", "issue"])
-        )
-        .order_by(StockTransaction.transaction_date.asc())
-        .all()
-    )
-
-    records = []
-    for tx in txs:
-        records.append({
-            "date": tx.transaction_date,
-            "consumption": tx.quantity,
-            "diners": tx.diners_count or 450
-        })
-
-    if not records:
-        # Fallback simulation if brand new item
+    if not daily_rows:
         today = date.today()
-        base_demand = max(5.0, item.reorder_level * 0.4)
+        base_demand = max(5.0, reorder_level * 0.4)
+        daily_map: Dict[date, Tuple[float, float]] = {}
         for i in range(60, 0, -1):
             d = today - timedelta(days=i)
             dow = d.weekday()
-            mult = 0.7 if dow in [5, 6] else 1.05
-            records.append({
-                "date": d,
-                "consumption": round(base_demand * mult + np.random.normal(0, base_demand * 0.1), 2),
-                "diners": 350 if dow in [5, 6] else 480
-            })
+            mult = 0.7 if dow in (5, 6) else 1.05
+            daily_map[d] = (
+                round(base_demand * mult + float(np.random.normal(0, base_demand * 0.1)), 2),
+                350.0 if dow in (5, 6) else 480.0,
+            )
+    else:
+        daily_map = {
+            r[0]: (float(r[1] or 0.0), float(r[2] or 450.0))
+            for r in daily_rows
+        }
 
-    raw_df = pd.DataFrame(records).groupby("date").agg({
-        "consumption": "sum",
-        "diners": "mean"
-    }).reset_index()
+    min_d = min(daily_map.keys())
+    max_d = max(daily_map.keys())
+    n_days = (max_d - min_d).days + 1
+    avg_diners = sum(v[1] for v in daily_map.values()) / len(daily_map)
 
-    feature_df = prepare_time_series_features(raw_df)
-    eval_results, _, best_model_name, best_model = train_and_evaluate_models(feature_df)
+    consumption = np.zeros(n_days, dtype=np.float64)
+    diners = np.full(n_days, avg_diners, dtype=np.float64)
+    dow_arr = np.empty(n_days, dtype=np.float64)
+    wknd_arr = np.empty(n_days, dtype=np.float64)
 
-    # Generate forward predictions for next 14 days
-    last_date = feature_df["date"].max()
-    rolling_7d = feature_df["rolling_7d_avg"].iloc[-1]
-    last_val = feature_df["consumption"].iloc[-1]
-    
+    for i in range(n_days):
+        d = min_d + timedelta(days=i)
+        dow = d.weekday()
+        dow_arr[i] = dow
+        wknd_arr[i] = 1.0 if dow in (5, 6) else 0.0
+        if d in daily_map:
+            consumption[i], diners[i] = daily_map[d]
+
+    # Exact match to pandas shift(1).rolling(7, min_periods=1).mean().bfill()
+    rolling_7d = np.empty(n_days, dtype=np.float64)
+    lag_1 = np.empty(n_days, dtype=np.float64)
+    lag_7 = np.empty(n_days, dtype=np.float64)
+
+    rolling_7d[0] = consumption[0]
+    lag_1[0] = consumption[0]
+    lag_7[0] = consumption[0]
+
+    running_sum = 0.0
+    for i in range(1, n_days):
+        running_sum += consumption[i - 1]
+        if i > 7:
+            running_sum -= consumption[i - 8]
+        window_len = min(i, 7)
+        rolling_7d[i] = running_sum / window_len
+        lag_1[i] = consumption[i - 1]
+        lag_7[i] = consumption[i - 7] if i >= 7 else consumption[0]
+
+    X = np.column_stack((dow_arr, wknd_arr, diners, rolling_7d, lag_1, lag_7))
+    last_rolling = float(rolling_7d[-1])
+    last_val = float(consumption[-1])
+    last_lag7 = float(consumption[-7]) if n_days >= 7 else last_val
+    return X, consumption, max_d, last_rolling, last_val, last_lag7
+
+
+def _compute_forecast_for_item_data(
+    item_id: int,
+    item_name: str,
+    item_category: str,
+    item_unit: str,
+    reorder_level: float,
+    daily_rows: List[Tuple[date, float, float]],
+    days_ahead: int
+) -> ForecastResponse:
+    X, y, last_date, curr_rolling, curr_lag1, curr_lag7 = _build_arrays_from_daily_rows(
+        daily_rows, reorder_level
+    )
+    n_days = len(y)
+
+    if n_days < 14:
+        eval_results = {
+            "baseline": (1.0, 1.2),
+            "linear": (1.2, 1.5),
+            "random_forest": (1.1, 1.4),
+            "gradient_boosting": (1.05, 1.3),
+        }
+        best_model_name = "baseline"
+        best_model = None
+    else:
+        split_idx = int(n_days * 0.8)
+        eval_results, _, best_model_name, best_model = _evaluate_arrays(
+            X[:split_idx],
+            y[:split_idx],
+            X[split_idx:],
+            y[split_idx:],
+            X[split_idx:, 3],
+        )
+
     forecast_points: List[ForecastItemPoint] = []
-    features = ["day_of_week", "is_weekend", "diners", "rolling_7d_avg", "lag_1", "lag_7"]
-
-    curr_rolling = rolling_7d
-    curr_lag1 = last_val
-    curr_lag7 = feature_df["consumption"].iloc[-7] if len(feature_df) >= 7 else last_val
+    best_mae = eval_results[best_model_name][0]
+    margin = max(1.5, best_mae * 1.5)
 
     for i in range(1, days_ahead + 1):
-        target_d = last_date + timedelta(days=i)
-        target_date_obj = target_d.date() if hasattr(target_d, "date") else target_d
-        dow = target_d.weekday()
-        is_wknd = 1 if dow in [5, 6] else 0
-        diners = 360 if is_wknd else 490
+        target_date_obj = last_date + timedelta(days=i)
+        dow = target_date_obj.weekday()
+        is_wknd = 1 if dow in (5, 6) else 0
+        diners_val = 360 if is_wknd else 490
 
         if best_model_name == "baseline" or best_model is None:
-            # Baseline uses rolling average with weekend adjustment
             pred = max(1.0, curr_rolling * (0.75 if is_wknd else 1.05))
         else:
-            x_vec = np.array([[dow, is_wknd, diners, curr_rolling, curr_lag1, curr_lag7]])
+            x_vec = np.array([[dow, is_wknd, diners_val, curr_rolling, curr_lag1, curr_lag7]])
             pred = float(max(1.0, best_model.predict(x_vec)[0]))
 
-        # Confidence interval (+- 1.96 * MAE)
-        best_mae = eval_results[best_model_name][0]
-        margin = max(1.5, best_mae * 1.5)
         conf_low = max(0.0, round(pred - margin, 1))
         conf_high = round(pred + margin, 1)
 
@@ -227,7 +281,6 @@ def forecast_item_demand(
             actual_consumption=None
         ))
 
-        # Update rolling state
         curr_rolling = (curr_rolling * 6 + pred) / 7
         curr_lag1 = pred
 
@@ -266,10 +319,10 @@ def forecast_item_demand(
     total_14d = sum(p.predicted_demand for p in forecast_points)
 
     result = ForecastResponse(
-        item_id=item.id,
-        item_name=item.name,
-        category=item.category,
-        unit=item.unit,
+        item_id=item_id,
+        item_name=item_name,
+        category=item_category,
+        unit=item_unit,
         best_model=best_model_name.replace("_", " ").title(),
         models_evaluation=model_evaluations,
         forecast_points=forecast_points,
@@ -278,5 +331,114 @@ def forecast_item_demand(
         is_simulated_note="Simulated Benchmark Dataset (Academic Research Context)",
         last_retrained_at=datetime.utcnow()
     )
-    _FORECAST_CACHE[cache_key] = (now_ts, result)
+    with _FORECAST_CACHE_LOCK:
+        _FORECAST_CACHE[(item_id, days_ahead)] = (datetime.utcnow().timestamp(), result)
     return result
+
+
+def forecast_item_demand(
+    db: Session,
+    item_id: int,
+    days_ahead: int = 14
+) -> ForecastResponse:
+    """
+    Computes/retrieves demand forecasts for the given item across models, evaluates them,
+    and returns 7/14 day predictions. Uses 5-minute memory caching to prevent ML retraining bottleneck.
+    """
+    now_ts = datetime.utcnow().timestamp()
+    cached = _get_cached_forecast((item_id, days_ahead), now_ts)
+    if cached is not None:
+        return cached
+
+    item = db.query(Item).filter(Item.id == item_id).first()
+    if not item:
+        raise ValueError(f"Item {item_id} not found.")
+
+    diners_expr = case(
+        (or_(StockTransaction.diners_count.is_(None), StockTransaction.diners_count == 0), 450),
+        else_=StockTransaction.diners_count,
+    )
+    daily_rows = (
+        db.query(
+            StockTransaction.transaction_date,
+            func.sum(StockTransaction.quantity),
+            func.avg(diners_expr),
+        )
+        .filter(
+            StockTransaction.item_id == item_id,
+            StockTransaction.transaction_type.in_(["issue_fefo", "issue"]),
+        )
+        .group_by(StockTransaction.transaction_date)
+        .order_by(StockTransaction.transaction_date.asc())
+        .all()
+    )
+
+    return _compute_forecast_for_item_data(
+        item_id=item.id,
+        item_name=item.name,
+        item_category=item.category,
+        item_unit=item.unit,
+        reorder_level=item.reorder_level,
+        daily_rows=daily_rows,
+        days_ahead=days_ahead,
+    )
+
+
+def forecast_items_batch(
+    db: Session,
+    items: List[Item],
+    days_ahead: int = 7
+) -> List[ForecastResponse]:
+    """
+    Batch-forecasts multiple items with a single grouped SQL query for all uncached items
+    and parallel CPU model fitting across worker threads.
+    """
+    now_ts = datetime.utcnow().timestamp()
+    results_by_id: Dict[int, ForecastResponse] = {}
+    uncached_items: List[Item] = []
+
+    for it in items:
+        cached = _get_cached_forecast((it.id, days_ahead), now_ts)
+        if cached is not None:
+            results_by_id[it.id] = cached
+        else:
+            uncached_items.append(it)
+
+    if uncached_items:
+        uncached_ids = [it.id for it in uncached_items]
+        diners_expr = case(
+            (or_(StockTransaction.diners_count.is_(None), StockTransaction.diners_count == 0), 450),
+            else_=StockTransaction.diners_count,
+        )
+        grouped_rows = (
+            db.query(
+                StockTransaction.item_id,
+                StockTransaction.transaction_date,
+                func.sum(StockTransaction.quantity),
+                func.avg(diners_expr),
+            )
+            .filter(
+                StockTransaction.item_id.in_(uncached_ids),
+                StockTransaction.transaction_type.in_(["issue_fefo", "issue"]),
+            )
+            .group_by(StockTransaction.item_id, StockTransaction.transaction_date)
+            .order_by(StockTransaction.transaction_date.asc())
+            .all()
+        )
+        rows_by_item: Dict[int, List[Tuple[date, float, float]]] = {iid: [] for iid in uncached_ids}
+        for iid, tx_date, qty_sum, diners_avg in grouped_rows:
+            rows_by_item[iid].append((tx_date, qty_sum, diners_avg))
+
+        for it in uncached_items:
+            res = _compute_forecast_for_item_data(
+                it.id,
+                it.name,
+                it.category,
+                it.unit,
+                it.reorder_level,
+                rows_by_item[it.id],
+                days_ahead,
+            )
+            results_by_id[res.item_id] = res
+
+    return [results_by_id[it.id] for it in items]

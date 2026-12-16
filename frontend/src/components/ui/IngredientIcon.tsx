@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   Package, Milk, Utensils, Leaf, Droplet, 
-  Sparkles, CircleDot, Coffee, Egg, Apple 
+  Flame, CircleDot, Coffee, Egg, Apple 
 } from 'lucide-react';
 
 interface Props {
@@ -31,7 +31,7 @@ export const IngredientIcon: React.FC<Props> = ({
   } else if (cat.includes('oil') || cat.includes('ghee') || n.includes('oil') || n.includes('ghee')) {
     IconComponent = Droplet;
   } else if (cat.includes('spice') || cat.includes('masala') || n.includes('pepper') || n.includes('chilli') || n.includes('turmeric') || n.includes('cumin')) {
-    IconComponent = Sparkles;
+    IconComponent = Flame;
   } else if (cat.includes('pulse') || cat.includes('dal') || cat.includes('lentil') || n.includes('dal') || n.includes('moong') || n.includes('chana')) {
     IconComponent = CircleDot;
   } else if (cat.includes('beverage') || n.includes('tea') || n.includes('coffee') || n.includes('chai')) {

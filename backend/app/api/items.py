@@ -4,41 +4,69 @@ from datetime import date, datetime, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from backend.app.core.database import get_db
 from backend.app.models.inventory import Item, Batch
 from backend.app.schemas.inventory import ItemCreate, ItemUpdate, ItemResponse, BatchResponse
-from backend.app.api.deps import get_current_user, require_roles
+from backend.app.api.deps import get_current_user, require_roles, require_auth, require_manager_or_admin
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/items", tags=["Inventory Items"])
 
-def compute_item_status(item: Item, today: date) -> str:
-    active_batches = [b for b in item.batches if b.status == "active" and b.quantity > 0]
-    usable_stock = sum(b.quantity for b in active_batches if b.expiry_date >= today)
-    expired_batches = [b for b in active_batches if b.expiry_date < today]
-    expiring_soon_batches = [b for b in active_batches if today <= b.expiry_date <= today + timedelta(days=7)]
-
+def _derive_status(
+    item: Item,
+    usable_stock: float,
+    has_expired: bool,
+    has_expiring_soon: bool,
+) -> str:
     if usable_stock == 0:
-        if expired_batches:
-            return "expired"
-        return "out_of_stock"
+        return "expired" if has_expired else "out_of_stock"
     if usable_stock <= item.safety_stock:
         return "critical"
     if usable_stock <= item.reorder_level:
         return "low"
-    if expiring_soon_batches:
+    if has_expiring_soon:
         return "expiring_soon"
     return "in_stock"
 
-def enrich_item_response(item: Item, today: date) -> ItemResponse:
-    active_batches = [b for b in item.batches if b.status == "active" and b.quantity > 0]
-    usable_stock = sum(b.quantity for b in active_batches if b.expiry_date >= today)
-    expired_stock = sum(b.quantity for b in active_batches if b.expiry_date < today)
-    total_stock = usable_stock + expired_stock
-    stock_val = sum(b.quantity * (b.cost_per_unit or item.cost_per_unit) for b in active_batches)
+def compute_item_status(item: Item, today: date) -> str:
+    seven_days = today + timedelta(days=7)
+    usable_stock = 0.0
+    has_expired = False
+    has_expiring_soon = False
+    for b in item.batches:
+        if b.status == "active" and b.quantity > 0:
+            if b.expiry_date >= today:
+                usable_stock += b.quantity
+                if b.expiry_date <= seven_days:
+                    has_expiring_soon = True
+            else:
+                has_expired = True
+    return _derive_status(item, usable_stock, has_expired, has_expiring_soon)
 
+def enrich_item_response(item: Item, today: date) -> ItemResponse:
+    seven_days = today + timedelta(days=7)
+    usable_stock = 0.0
+    expired_stock = 0.0
+    stock_val = 0.0
+    active_count = 0
+    has_expired = False
+    has_expiring_soon = False
+
+    for b in item.batches:
+        if b.status == "active" and b.quantity > 0:
+            active_count += 1
+            stock_val += b.quantity * (b.cost_per_unit or item.cost_per_unit)
+            if b.expiry_date >= today:
+                usable_stock += b.quantity
+                if b.expiry_date <= seven_days:
+                    has_expiring_soon = True
+            else:
+                expired_stock += b.quantity
+                has_expired = True
+
+    total_stock = usable_stock + expired_stock
     batches_resp = [
         BatchResponse(
             id=b.id,
@@ -58,7 +86,7 @@ def enrich_item_response(item: Item, today: date) -> ItemResponse:
         for b in sorted(item.batches, key=lambda x: (x.expiry_date, x.received_date))
     ]
 
-    status = compute_item_status(item, today)
+    status = _derive_status(item, usable_stock, has_expired, has_expiring_soon)
 
     return ItemResponse(
         id=item.id,
@@ -79,7 +107,7 @@ def enrich_item_response(item: Item, today: date) -> ItemResponse:
         expired_stock=round(expired_stock, 1),
         stock_value=round(stock_val, 2),
         status=status,
-        batches_count=len(active_batches),
+        batches_count=active_count,
         batches=batches_resp,
         created_at=item.created_at
     )
@@ -90,10 +118,11 @@ def get_items(
     status_filter: Optional[str] = None,
     search: Optional[str] = None,
     sort_by: Optional[str] = "name",
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
 ):
     today = date.today()
-    query = db.query(Item).filter(Item.is_active == True)
+    query = db.query(Item).options(selectinload(Item.batches)).filter(Item.is_active == True)
 
     if category and category.lower() != "all":
         query = query.filter(Item.category == category.lower())
@@ -120,9 +149,12 @@ def get_items(
     return enriched
 
 @router.get("/export/csv")
-def export_items_csv(db: Session = Depends(get_db)):
+def export_items_csv(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     today = date.today()
-    items = db.query(Item).filter(Item.is_active == True).all()
+    items = db.query(Item).options(selectinload(Item.batches)).filter(Item.is_active == True).all()
     
     output = io.StringIO()
     writer = csv.writer(output)
@@ -148,7 +180,11 @@ def export_items_csv(db: Session = Depends(get_db)):
     )
 
 @router.post("/import/csv")
-def import_items_csv(file: UploadFile = File(...), db: Session = Depends(get_db)):
+def import_items_csv(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     content = file.file.read().decode("utf-8")
     reader = csv.DictReader(io.StringIO(content))
     added_count = 0
@@ -198,7 +234,7 @@ def import_items_csv(file: UploadFile = File(...), db: Session = Depends(get_db)
 def create_item(
     item_in: ItemCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin", "kitchen_manager"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     existing = db.query(Item).filter(Item.name == item_in.name).first()
     if existing:
@@ -243,7 +279,11 @@ def create_item(
     return enrich_item_response(item, date.today())
 
 @router.get("/{item_id}", response_model=ItemResponse)
-def get_item(item_id: int, db: Session = Depends(get_db)):
+def get_item(
+    item_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
+):
     item = db.query(Item).filter(Item.id == item_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Item not found")
@@ -254,7 +294,7 @@ def update_item(
     item_id: int,
     item_in: ItemUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin", "kitchen_manager"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     item = db.query(Item).filter(Item.id == item_id).first()
     if not item:
@@ -271,7 +311,7 @@ def update_item(
 def delete_item(
     item_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     item = db.query(Item).filter(Item.id == item_id).first()
     if not item:

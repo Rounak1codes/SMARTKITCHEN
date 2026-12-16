@@ -1,7 +1,8 @@
 from datetime import date, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload, joinedload
+from sqlalchemy import func
 
 from backend.app.core.database import get_db
 from backend.app.models.menu import Recipe, RecipeIngredient, MenuPlan
@@ -9,14 +10,21 @@ from backend.app.models.inventory import Item, Batch
 from backend.app.schemas.menu import (
     RecipeResponse, RecipeCreate, MenuPlanCreate, MenuPlanResponse, MenuRequirementItem
 )
-from backend.app.api.deps import get_current_user, require_roles
+from backend.app.api.deps import get_current_user, require_roles, require_manager_or_admin
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/menu", tags=["Menu & Recipes"])
 
 @router.get("/recipes", response_model=List[RecipeResponse])
-def get_recipes(db: Session = Depends(get_db)):
-    recipes = db.query(Recipe).all()
+def get_recipes(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
+    recipes = (
+        db.query(Recipe)
+        .options(selectinload(Recipe.ingredients).joinedload(RecipeIngredient.item))
+        .all()
+    )
     out = []
     for r in recipes:
         ings = []
@@ -44,7 +52,7 @@ def get_recipes(db: Session = Depends(get_db)):
 def create_recipe(
     recipe_in: RecipeCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin", "kitchen_manager"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     recipe = Recipe(
         name=recipe_in.name,
@@ -70,7 +78,8 @@ def create_recipe(
 def get_menu_plans(
     start_date: Optional[date] = None,
     days: int = 7,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
 ):
     """Retrieves weekly menu plans and computes live ingredient requirements vs usable stock."""
     if start_date is None:
@@ -79,12 +88,44 @@ def get_menu_plans(
 
     plans = (
         db.query(MenuPlan)
+        .options(
+            joinedload(MenuPlan.recipe)
+            .selectinload(Recipe.ingredients)
+            .joinedload(RecipeIngredient.item)
+        )
         .filter(MenuPlan.plan_date >= start_date, MenuPlan.plan_date <= end_date)
         .order_by(MenuPlan.plan_date.asc(), MenuPlan.meal_type.asc())
         .all()
     )
 
     today = date.today()
+    needed_item_ids = {
+        ing.item_id
+        for p in plans
+        for ing in p.recipe.ingredients
+    }
+    stock_stats = {}
+    if needed_item_ids:
+        rows = (
+            db.query(
+                Batch.item_id,
+                func.sum(Batch.quantity),
+                func.min(Batch.expiry_date),
+            )
+            .filter(
+                Batch.item_id.in_(needed_item_ids),
+                Batch.status == "active",
+                Batch.quantity > 0,
+                Batch.expiry_date >= today,
+            )
+            .group_by(Batch.item_id)
+            .all()
+        )
+        stock_stats = {
+            iid: (float(qty or 0.0), min_exp)
+            for iid, qty, min_exp in rows
+        }
+
     results = []
 
     for p in plans:
@@ -95,12 +136,8 @@ def get_menu_plans(
         for ing in recipe.ingredients:
             it: Item = ing.item
             needed = round(ing.quantity_per_diner * p.planned_diners, 2)
-            
-            # Usable non-expired stock
-            usable = sum(
-                b.quantity for b in it.batches 
-                if b.status == "active" and b.quantity > 0 and b.expiry_date >= today
-            )
+
+            usable, earliest_exp = stock_stats.get(it.id, (0.0, None))
             shortfall = max(0.0, round(needed - usable, 2))
 
             if shortfall > 0:
@@ -108,11 +145,6 @@ def get_menu_plans(
                 status = "critical_shortfall" if usable == 0 else "warning"
             else:
                 status = "sufficient"
-
-            earliest_exp = None
-            active_batches = [b for b in it.batches if b.status == "active" and b.quantity > 0 and b.expiry_date >= today]
-            if active_batches:
-                earliest_exp = min(b.expiry_date for b in active_batches)
 
             req_items.append(MenuRequirementItem(
                 item_id=it.id,
@@ -147,7 +179,7 @@ def get_menu_plans(
 def create_menu_plan(
     plan_in: MenuPlanCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin", "kitchen_manager"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     plan = MenuPlan(
         plan_date=plan_in.plan_date,
@@ -159,14 +191,14 @@ def create_menu_plan(
     db.add(plan)
     db.commit()
     db.refresh(plan)
-    matching = get_menu_plans(start_date=plan.plan_date, days=0, db=db)
+    matching = get_menu_plans(start_date=plan.plan_date, days=0, db=db, current_user=current_user)
     return next((p for p in matching if p.id == plan.id), matching[0])
 
 @router.delete("/plans/{plan_id}")
 def delete_menu_plan(
     plan_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin", "kitchen_manager"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     plan = db.query(MenuPlan).filter(MenuPlan.id == plan_id).first()
     if not plan:

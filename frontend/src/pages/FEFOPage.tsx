@@ -105,7 +105,7 @@ export const FEFOPage: React.FC = () => {
       <div className="print-only">
         <div className="flex justify-between items-baseline mb-2">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-black">BMSIT&M Hostel & Dining Complex</h1>
+            <h1 className="text-xl font-semibold tracking-tight text-black">KitchenIQ Dining Complex</h1>
             <p className="text-xs text-neutral-600">KitchenIQ FEFO Pick List & Batch Dispatch Manifest</p>
           </div>
           <div className="text-right text-xs text-neutral-600">

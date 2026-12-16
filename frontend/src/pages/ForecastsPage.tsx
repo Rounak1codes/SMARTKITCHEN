@@ -220,8 +220,8 @@ export const ForecastsPage: React.FC = () => {
                   <AreaChart data={chartData} margin={{ top: 12, right: 12, left: -14, bottom: 0 }}>
                     <defs>
                       <linearGradient id="forecastFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#2F5BEA" stopOpacity={0.08} />
-                        <stop offset="100%" stopColor="#2F5BEA" stopOpacity={0.0} />
+                        <stop offset="0%" stopColor="#5C3A28" stopOpacity={0.12} />
+                        <stop offset="100%" stopColor="#5C3A28" stopOpacity={0.0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F1F3" />
@@ -252,7 +252,7 @@ export const ForecastsPage: React.FC = () => {
                       isAnimationActive={false} 
                       type="monotone" 
                       dataKey="predicted_demand" 
-                      stroke="#2F5BEA" 
+                      stroke="#5C3A28" 
                       strokeWidth={2} 
                       fill="url(#forecastFill)" 
                     />

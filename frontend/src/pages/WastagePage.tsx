@@ -175,7 +175,7 @@ export const WastagePage: React.FC = () => {
                       }}
                       formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Weekly Loss']}
                     />
-                    <Bar isAnimationActive={false} dataKey="cost" fill="#2F5BEA" radius={[4, 4, 0, 0]} />
+                    <Bar isAnimationActive={false} dataKey="cost" fill="#5C3A28" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

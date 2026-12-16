@@ -68,15 +68,15 @@ COMMON_WEAK_PASSWORDS = {
 def validate_password_strength(password: str) -> Tuple[bool, str]:
     """
     Validates password against enterprise complexity rules:
-    - Minimum 8 characters
+    - Minimum 10 characters
     - At least 1 uppercase letter
     - At least 1 lowercase letter
     - At least 1 number
     - At least 1 special character
     - Not a known weak/common password pattern
     """
-    if len(password) < 8:
-        return False, "Password must be at least 8 characters long."
+    if len(password) < 10:
+        return False, "Password must be at least 10 characters long."
     if len(password) > 128:
         return False, "Password must not exceed 128 characters."
     if not any(c.isupper() for c in password):
@@ -172,6 +172,12 @@ class TokenBlacklist:
     def add(self, token: str, expires_at: datetime):
         with self._lock:
             self._blacklisted[token] = expires_at
+
+    def blacklist(self, token: str, expires_at: Optional[datetime] = None):
+        """Convenience method to revoke a token with default 24h retention."""
+        if expires_at is None:
+            expires_at = datetime.utcnow() + timedelta(hours=24)
+        self.add(token, expires_at)
 
     def is_blacklisted(self, token: str) -> bool:
         now = datetime.utcnow()

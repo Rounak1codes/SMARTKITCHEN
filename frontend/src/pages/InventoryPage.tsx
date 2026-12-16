@@ -377,7 +377,7 @@ export const InventoryPage: React.FC = () => {
                                             </td>
                                             <td className="py-2.5 px-3.5">
                                               <span className={`inline-flex items-center gap-1.5 font-medium ${
-                                                days < 0 ? 'text-red-700 font-bold' :
+                                                days < 0 ? 'text-red-700 font-semibold' :
                                                 days <= 3 ? 'text-rose-700' :
                                                 days <= 7 ? 'text-amber-700' :
                                                 'text-emerald-700'

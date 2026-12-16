@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
 
 from backend.app.core.database import get_db
@@ -9,7 +9,7 @@ from backend.app.models.transaction import StockTransaction
 from backend.app.models.inventory import Item
 from backend.app.schemas.transaction import TransactionResponse, FEFOIssueRequest, FEFOIssueResponse
 from backend.app.services.fefo_engine import issue_stock_fefo, FEFOException
-from backend.app.api.deps import get_current_user
+from backend.app.api.deps import get_current_user, require_auth
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/consumption", tags=["Meal Consumption"])
@@ -19,7 +19,8 @@ def get_consumption_history(
     meal_type: Optional[str] = None,
     item_id: Optional[int] = None,
     days: int = 30,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
 ):
     since_date = date.today() - timedelta(days=days)
     query = db.query(StockTransaction).filter(
@@ -31,7 +32,12 @@ def get_consumption_history(
     if item_id:
         query = query.filter(StockTransaction.item_id == item_id)
 
-    txs = query.order_by(StockTransaction.transaction_date.desc(), StockTransaction.created_at.desc()).limit(100).all()
+    txs = (
+        query.options(joinedload(StockTransaction.item), joinedload(StockTransaction.batch))
+        .order_by(StockTransaction.transaction_date.desc(), StockTransaction.created_at.desc())
+        .limit(100)
+        .all()
+    )
 
     results = []
     for t in txs:
@@ -79,7 +85,10 @@ def log_meal_consumption(
         raise HTTPException(status_code=400, detail=str(e))
 
 @router.get("/summary")
-def get_consumption_summary(db: Session = Depends(get_db)):
+def get_consumption_summary(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
+):
     """Computes aggregate consumption metrics by meal type and past 7 days trend."""
     today = date.today()
     past_7_days = today - timedelta(days=7)

@@ -1,16 +1,18 @@
 from datetime import date
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.app.core.database import get_db
 from backend.app.models.inventory import Item, Batch
-from backend.app.models.menu import MenuPlan, RecipeIngredient
+from backend.app.models.menu import MenuPlan, Recipe, RecipeIngredient
 from backend.app.schemas.transaction import (
     FEFOIssueRequest, FEFOIssueResponse, FEFOBatchAllocation
 )
-from backend.app.services.fefo_engine import issue_stock_fefo, get_fefo_allocations, FEFOException
-from backend.app.api.deps import get_current_user
+from backend.app.services.fefo_engine import (
+    issue_stock_fefo, get_fefo_allocations, allocate_batches_fefo, FEFOException
+)
+from backend.app.api.deps import get_current_user, require_auth
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/fefo", tags=["FEFO Engine"])
@@ -18,7 +20,8 @@ router = APIRouter(prefix="/fefo", tags=["FEFO Engine"])
 @router.post("/preview", response_model=FEFOIssueResponse)
 def preview_fefo_allocation(
     req: FEFOIssueRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
 ):
     """Previews batch allocation breakdown without updating database stock."""
     item = db.query(Item).filter(Item.id == req.item_id).first()
@@ -85,7 +88,8 @@ def execute_fefo_issue(
 @router.get("/pick-list")
 def get_today_fefo_pick_list(
     plan_date: Optional[date] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
 ):
     """
     FEFO Pick List: Analyzes planned menu for the date, calculates aggregate ingredient needs,
@@ -94,7 +98,16 @@ def get_today_fefo_pick_list(
     if plan_date is None:
         plan_date = date.today()
 
-    plans = db.query(MenuPlan).filter(MenuPlan.plan_date == plan_date).all()
+    plans = (
+        db.query(MenuPlan)
+        .options(
+            joinedload(MenuPlan.recipe)
+            .selectinload(Recipe.ingredients)
+            .joinedload(RecipeIngredient.item)
+        )
+        .filter(MenuPlan.plan_date == plan_date)
+        .all()
+    )
     
     # Aggregate requirements by item_id
     item_requirements = {}
@@ -111,6 +124,23 @@ def get_today_fefo_pick_list(
             item_requirements[ing.item_id]["total_needed"] += total_needed
             item_requirements[ing.item_id]["meals"].append(f"{plan.meal_type.title()} ({plan.planned_diners} diners)")
 
+    # Pre-fetch all active batches for required items in 1 query
+    batches_by_item = {}
+    if item_requirements:
+        all_batches = (
+            db.query(Batch)
+            .filter(
+                Batch.item_id.in_(item_requirements.keys()),
+                Batch.quantity > 0,
+                Batch.status == "active",
+                Batch.expiry_date >= plan_date,
+            )
+            .order_by(Batch.expiry_date.asc(), Batch.received_date.asc())
+            .all()
+        )
+        for b in all_batches:
+            batches_by_item.setdefault(b.item_id, []).append(b)
+
     pick_items = []
     pick_sequence = 1
 
@@ -118,8 +148,8 @@ def get_today_fefo_pick_list(
         it: Item = data["item"]
         needed = data["total_needed"]
 
-        allocs, total_allocated, shortfall = get_fefo_allocations(
-            db, it.id, needed, plan_date
+        allocs, total_allocated, shortfall = allocate_batches_fefo(
+            it, batches_by_item.get(it.id, []), needed, plan_date
         )
 
         for a in allocs:

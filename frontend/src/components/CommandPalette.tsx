@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Search, LayoutDashboard, Package, ArrowDownRight, Utensils, 
@@ -76,17 +76,17 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
     it.category.toLowerCase().includes(query.toLowerCase())
   ).slice(0, 6) : [];
 
-  // Combine all interactive options for keyboard navigation
-  const allOptions = [
+  // Combine all interactive options for keyboard navigation (memoized)
+  const allOptions = useMemo(() => [
     ...filteredActions.map(a => ({ type: 'action' as const, ...a })),
     ...filteredNav.map(n => ({ type: 'nav' as const, ...n })),
     ...filteredItems.map(it => ({ type: 'item' as const, ...it })),
-  ];
+  ], [filteredActions, filteredNav, filteredItems]);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
+    if (!isOpen) return;
 
+    const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -111,6 +111,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
         }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, selectedIndex, allOptions, onClose, navigate, onQuickAction]);
@@ -287,7 +288,6 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
             <span><kbd className="px-1.5 py-0.5 rounded bg-white border border-neutral-200 text-neutral-600 font-mono text-xs">Enter</kbd> Select</span>
             <span><kbd className="px-1.5 py-0.5 rounded bg-white border border-neutral-200 text-neutral-600 font-mono text-xs">Esc</kbd> Exit</span>
           </div>
-          <span className="font-mono text-neutral-400">Ctrl + K</span>
         </div>
       </div>
     </div>

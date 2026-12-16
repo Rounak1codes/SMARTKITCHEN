@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload, joinedload
 
 from backend.app.core.database import get_db
 from backend.app.models.inventory import Item
@@ -14,26 +14,34 @@ from backend.app.schemas.purchase_order import (
     PurchaseOrderResponse, PurchaseOrderItemResponse
 )
 from backend.app.services.reorder_engine import compute_purchase_suggestions
-from backend.app.api.deps import get_current_user, require_roles
+from backend.app.api.deps import get_current_user, require_roles, require_manager_or_admin
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/reorders", tags=["Reorders & Purchasing"])
 
 @router.get("/suggestions", response_model=List[SupplierGroupedSuggestion])
-def get_reorder_suggestions(db: Session = Depends(get_db)):
+def get_reorder_suggestions(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     """Computes automated purchase recommendations grouped by vendor."""
     return compute_purchase_suggestions(db)
 
 @router.get("/orders", response_model=List[PurchaseOrderResponse])
 def get_purchase_orders(
     status: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
 ):
     query = db.query(PurchaseOrder)
     if status and status != "all":
         query = query.filter(PurchaseOrder.status == status)
 
-    pos = query.order_by(PurchaseOrder.created_at.desc()).all()
+    pos = (
+        query.options(selectinload(PurchaseOrder.items).joinedload(PurchaseOrderItem.item))
+        .order_by(PurchaseOrder.created_at.desc())
+        .all()
+    )
     results = []
 
     for po in pos:
@@ -71,7 +79,7 @@ def get_purchase_orders(
 def create_purchase_order(
     po_in: PurchaseOrderCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin", "kitchen_manager"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     """Generates official Purchase Order from suggestions with item lines."""
     po_num = f"PO-{datetime.now().strftime('%Y%m%d')}-{db.query(PurchaseOrder).count() + 101}"
@@ -118,7 +126,7 @@ def create_purchase_order(
 def quick_generate_po_for_supplier(
     supplier: str = Query(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin", "kitchen_manager"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     """One-click generation of PO for all suggestions of a specific supplier."""
     grouped = compute_purchase_suggestions(db)
@@ -146,7 +154,11 @@ def quick_generate_po_for_supplier(
     return create_purchase_order(po_create, db, current_user)
 
 @router.get("/orders/{po_id}/export/csv")
-def export_po_csv(po_id: int, db: Session = Depends(get_db)):
+def export_po_csv(
+    po_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     po = db.query(PurchaseOrder).filter(PurchaseOrder.id == po_id).first()
     if not po:
         raise HTTPException(status_code=404, detail="Purchase Order not found")

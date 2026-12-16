@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.models.inventory import Item
 from backend.app.schemas.forecast import ForecastResponse, RetrainResponse
-from backend.app.services.forecasting_service import forecast_item_demand
-from backend.app.api.deps import get_current_user, require_roles
+from backend.app.services.forecasting_service import forecast_item_demand, forecast_items_batch
+from backend.app.api.deps import get_current_user, require_roles, require_manager_or_admin
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/forecasts", tags=["Demand Forecasting (ML)"])
@@ -16,7 +16,8 @@ router = APIRouter(prefix="/forecasts", tags=["Demand Forecasting (ML)"])
 def get_forecast_for_item(
     item_id: int,
     days_ahead: int = 14,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
 ):
     """
     Computes time-series features, evaluates Baseline vs Linear vs RF vs GBR,
@@ -28,7 +29,10 @@ def get_forecast_for_item(
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/summary")
-def get_all_forecasts_summary(db: Session = Depends(get_db)):
+def get_all_forecasts_summary(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_manager_or_admin)
+):
     """
     Returns top forecasted items for the upcoming 7 days to display in dashboard charts and widgets.
     """
@@ -40,9 +44,9 @@ def get_all_forecasts_summary(db: Session = Depends(get_db)):
         .all()
     )
 
+    forecasts = forecast_items_batch(db, core_items, 7)
     summaries = []
-    for it in core_items:
-        fc = forecast_item_demand(db, it.id, 7)
+    for it, fc in zip(core_items, forecasts):
         summaries.append({
             "item_id": it.id,
             "item_name": it.name,
@@ -68,7 +72,7 @@ def get_all_forecasts_summary(db: Session = Depends(get_db)):
 @router.post("/retrain", response_model=RetrainResponse)
 def retrain_models(
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(["admin", "kitchen_manager"]))
+    current_user: User = Depends(require_manager_or_admin)
 ):
     """
     Triggers model retraining across active inventory items on historical transactions.

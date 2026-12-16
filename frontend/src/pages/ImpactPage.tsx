@@ -77,7 +77,7 @@ export const ImpactPage: React.FC = () => {
                 <CardContent className="space-y-4 pt-1">
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <div className="text-2xl font-bold text-neutral-900 tabular-nums tracking-tight">
+                      <div className="text-2xl font-semibold text-neutral-900 tabular-nums tracking-tight">
                         {tgt.measured_value}
                       </div>
                       <div className="text-xs text-neutral-500 mt-0.5">Measured on active logs</div>
@@ -129,7 +129,7 @@ export const ImpactPage: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent className="space-y-2 pt-1 text-xs">
-                <div className="text-2xl font-bold text-neutral-900 tabular-nums tracking-tight">
+                <div className="text-2xl font-semibold text-neutral-900 tabular-nums tracking-tight">
                   {sdg_impact.sdg_12?.food_waste_reduction_pct || 42}% Reduced
                 </div>
                 <p className="text-xs text-neutral-600 leading-relaxed">
@@ -149,7 +149,7 @@ export const ImpactPage: React.FC = () => {
                 </div>
               </CardHeader>
               <CardContent className="space-y-2 pt-1 text-xs">
-                <div className="text-2xl font-bold text-neutral-900 tabular-nums tracking-tight">
+                <div className="text-2xl font-semibold text-neutral-900 tabular-nums tracking-tight">
                   {sdg_impact.sdg_2?.rescued_meals || 320} Meals Rescued
                 </div>
                 <p className="text-xs text-neutral-600 leading-relaxed">
@@ -162,14 +162,14 @@ export const ImpactPage: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between w-full">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-blue-600" />
+                    <ShieldCheck className="w-4 h-4 text-[#5C3A28]" />
                     <CardTitle className="text-sm">Digital Auditing</CardTitle>
                   </div>
                   <Badge status="neutral">SDG 9</Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-2 pt-1 text-xs">
-                <div className="text-2xl font-bold text-neutral-900 tabular-nums tracking-tight">
+                <div className="text-2xl font-semibold text-neutral-900 tabular-nums tracking-tight">
                   100% Paperless
                 </div>
                 <p className="text-xs text-neutral-600 leading-relaxed">

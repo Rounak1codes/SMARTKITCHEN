@@ -180,7 +180,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
             <h3 className="font-semibold text-sm text-[#111827]">
               {actionType === 'receive_stock' && 'Receive New Stock (Goods-In)'}
               {actionType === 'fefo_issue' && 'Issue Stock (FEFO Dispatch)'}
-              {actionType === 'log_wastage' && 'Log Kitchen Wastage & Food Loss'}
+              {actionType === 'log_wastage' && 'Log kitchen wastage'}
             </h3>
           </div>
           <button onClick={onClose} className="p-1 rounded text-[#9CA3AF] hover:text-[#111827] cursor-pointer">
@@ -374,7 +374,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
               <div className="p-3.5 rounded-xl bg-[#F9FAFB] border border-[#E8E8E4] text-xs space-y-2">
                 <div className="font-semibold text-[#374151] flex items-center justify-between">
                   <span>FEFO Deduction Strategy:</span>
-                  <span className="text-xs text-emerald-700 font-bold">{fefoPreview.allocations?.length} Batch(es) Used</span>
+                  <span className="text-xs text-emerald-700 font-semibold">{fefoPreview.allocations?.length} Batch(es) Used</span>
                 </div>
                 <div className="space-y-1.5 max-h-36 overflow-y-auto">
                   {fefoPreview.allocations?.map((alloc: any, idx: number) => (

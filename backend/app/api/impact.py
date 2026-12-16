@@ -3,6 +3,8 @@ from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.models.transaction import StockTransaction
 from backend.app.models.inventory import Item, Batch
+from backend.app.api.deps import require_admin_only
+from backend.app.models.user import User
 
 router = APIRouter(prefix="/impact", tags=["Impact & Evaluation"])
 
@@ -12,7 +14,10 @@ DISCLAIMER_NOTE = (
 )
 
 @router.get("/metrics")
-def get_evaluation_metrics(db: Session = Depends(get_db)):
+def get_evaluation_metrics(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin_only)
+):
     """
     Computes comparative evaluation metrics between the legacy manual register/spreadsheet process
     and KitchenIQ on simulated benchmark data, measured against the 3 academic targets.

@@ -10,10 +10,12 @@ export interface StatCardProps {
     value: string | number;
     trend?: 'up' | 'down' | 'neutral';
     label?: string;
+    invertColor?: boolean;
   };
   secondaryText?: string;
   statusDot?: 'healthy' | 'warning' | 'critical' | 'neutral';
   icon?: React.ReactNode;
+  ghostIcon?: React.ReactNode;
   className?: string;
   animateValue?: boolean;
 }
@@ -26,22 +28,74 @@ export const StatCard: React.FC<StatCardProps> = ({
   secondaryText,
   statusDot,
   icon,
+  ghostIcon,
   className = '',
   animateValue = true,
 }) => {
   const animatedValue = useCountUp(animateValue ? value : null, 450);
   const displayValue = animateValue ? animatedValue : value;
 
+  // Compute effective sentiment: when invertColor is true (e.g. wastage), decrease is healthy/green, increase is critical/red
+  const isHealthy = React.useMemo(() => {
+    if (statusDot === 'healthy') return true;
+    if (delta?.invertColor) {
+      return delta.trend === 'down';
+    }
+    return delta?.trend === 'up';
+  }, [statusDot, delta]);
+
+  const isCritical = React.useMemo(() => {
+    if (statusDot === 'critical') return true;
+    if (delta?.invertColor) {
+      return delta.trend === 'up';
+    }
+    return delta?.trend === 'down';
+  }, [statusDot, delta]);
+
+  // Corner glow at 12-14% opacity in status color
+  const glowBg = React.useMemo(() => {
+    if (isHealthy) return 'rgba(21, 128, 61, 0.13)'; // emerald
+    if (statusDot === 'warning') return 'rgba(180, 83, 9, 0.13)'; // amber
+    if (isCritical) return 'rgba(185, 28, 28, 0.13)'; // red
+    return 'rgba(255, 150, 100, 0.14)'; // warm peach/terracotta
+  }, [isHealthy, isCritical, statusDot]);
+
+  const sparklineStroke = React.useMemo(() => {
+    if (isHealthy) return '#15803D';
+    if (statusDot === 'warning') return '#B45309';
+    if (isCritical) return '#B91C1C';
+    return '#5C3A28';
+  }, [isHealthy, isCritical, statusDot]);
+
+  const deltaTextColor = React.useMemo(() => {
+    if (isHealthy) return 'text-[#15803D]';
+    if (isCritical) return 'text-[#B91C1C]';
+    return 'text-[#5F544D]';
+  }, [isHealthy, isCritical]);
+
   return (
-    <div className={`p-5 rounded-xl bg-white border border-[#E8E8E4] shadow-[0_1px_2px_rgba(16,24,40,0.04)] flex flex-col justify-between h-full min-h-[120px] transition-all hover:border-[#D1D5DB] active:scale-[0.99] ${className}`}>
-      {/* Header row: Label + optional icon / status dot */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-[#5B6472] tracking-tight">
+    <div className={`p-4 sm:p-5 rounded-2xl stat-card backdrop-blur-[18px] saturate-[140%] relative overflow-hidden flex flex-col justify-between h-full min-h-[132px] transition-all duration-150 ${className}`}>
+      {/* Corner glow (12-14% opacity in status color) */}
+      <div 
+        className="absolute -top-7 -right-7 w-24 h-24 rounded-full blur-xl pointer-events-none transition-colors"
+        style={{ backgroundColor: glowBg }}
+      />
+
+      {/* Ghost metric icon at 5% opacity in bottom-right corner */}
+      {ghostIcon && (
+        <div className="absolute -bottom-2 -right-2 text-[#1F1A17] opacity-[0.05] pointer-events-none select-none">
+          {ghostIcon}
+        </div>
+      )}
+
+      {/* Header row: Card label 13px/500 + optional icon / status dot */}
+      <div className="flex items-center justify-between gap-2 relative z-10">
+        <span className="text-[13px] font-medium text-[#5F544D] tracking-tight">
           {label}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
           {icon && (
-            <div className="w-6 h-6 rounded-md bg-[#F3F4F6] text-[#4B5563] flex items-center justify-center">
+            <div className="w-6 h-6 rounded-lg bg-white/80 border border-slate-200/50 text-[#5F544D] flex items-center justify-center shadow-xs">
               {icon}
             </div>
           )}
@@ -49,55 +103,68 @@ export const StatCard: React.FC<StatCardProps> = ({
             <span
               className={`w-2 h-2 rounded-full ${
                 statusDot === 'healthy'
-                  ? 'bg-emerald-500 ring-2 ring-emerald-100'
+                  ? 'bg-[#15803D] ring-2 ring-emerald-100'
                   : statusDot === 'warning'
-                  ? 'bg-amber-500 ring-2 ring-amber-100'
+                  ? 'bg-[#B45309] ring-2 ring-amber-100'
                   : statusDot === 'critical'
-                  ? 'bg-red-500 ring-2 ring-red-100'
-                  : 'bg-slate-400'
+                  ? 'bg-[#B91C1C] ring-2 ring-rose-100'
+                  : 'bg-stone-400'
               }`}
             />
           )}
         </div>
       </div>
 
-      {/* Primary Value: 28-30px semi-bold tabular-nums */}
-      <div className="flex items-baseline gap-1.5 my-1.5">
-        <span className="text-[28px] leading-tight font-semibold tracking-tight text-[#111827] tabular-nums">
+      {/* Primary KPI Value: 34px / 600 / -0.02em / line-height 1.2 in Inter (tabular-nums) */}
+      <div className="flex items-baseline gap-1.5 my-2 relative z-10">
+        <span className="font-sans text-[34px] font-semibold leading-[1.2] tracking-[-0.02em] text-[#1F1A17] tabular-nums whitespace-nowrap">
           {displayValue}
         </span>
         {unit && (
-          <span className="text-xs font-medium text-[#5B6472]">
+          <span className="font-sans text-[12px] font-normal text-[#5F544D] tabular-nums whitespace-nowrap">
             {unit}
           </span>
         )}
       </div>
 
-      {/* Helper Line / Delta */}
-      <div className="flex items-center gap-1.5 text-xs text-[#5B6472] min-h-[18px]">
-        {delta && (
-          <span
-            className={`inline-flex items-center gap-0.5 font-medium tabular-nums ${
-              delta.trend === 'up'
-                ? 'text-emerald-700'
-                : delta.trend === 'down'
-                ? 'text-rose-700'
-                : 'text-[#5B6472]'
-            }`}
-          >
-            {delta.trend === 'up' ? (
-              <TrendingUp className="w-3.5 h-3.5" />
-            ) : delta.trend === 'down' ? (
-              <TrendingDown className="w-3.5 h-3.5" />
-            ) : null}
-            {delta.value}
-          </span>
-        )}
-        {secondaryText && (
-          <span className="truncate text-[#5B6472]">
-            {secondaryText}
-          </span>
-        )}
+      {/* Helper Line / Delta + Subtle Status Sparkline */}
+      <div className="flex items-center justify-between gap-1 text-[12px] text-[#5F544D] min-h-[18px] relative z-10">
+        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+          {delta && (
+            <span
+              className={`inline-flex items-center gap-0.5 font-semibold tabular-nums flex-shrink-0 text-[12px] ${deltaTextColor}`}
+            >
+              {delta.trend === 'up' ? (
+                <TrendingUp className="w-3.5 h-3.5" />
+              ) : delta.trend === 'down' ? (
+                <TrendingDown className="w-3.5 h-3.5" />
+              ) : null}
+              {delta.value}
+            </span>
+          )}
+          {secondaryText && (
+            <span className="text-[#5F544D] text-[12px] leading-tight break-words font-normal">
+              {secondaryText}
+            </span>
+          )}
+        </div>
+
+        {/* Small subtle sparkline in card status color on bottom right */}
+        <svg className="w-8 h-3.5 opacity-60 flex-shrink-0 ml-1" viewBox="0 0 32 14" fill="none">
+          <path
+            d={
+              isCritical
+                ? "M2 3 L11 7 L21 6 L30 11"
+                : isHealthy
+                ? "M2 11 L11 6 L21 7 L30 3"
+                : "M2 9 L11 5 L21 8 L30 4"
+            }
+            stroke={sparklineStroke}
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </div>
     </div>
   );

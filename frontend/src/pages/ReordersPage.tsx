@@ -177,7 +177,7 @@ export const ReordersPage: React.FC = () => {
                                 {forecast} {it.unit}
                               </TableCell>
                               <TableCell numeric>
-                                <span className="font-bold text-neutral-900 tabular-nums">
+                                <span className="font-semibold text-neutral-900 tabular-nums">
                                   {suggested} {it.unit}
                                 </span>
                               </TableCell>

@@ -1,11 +1,11 @@
-from pydantic import BaseModel, ConfigDict
-from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
+from typing import Optional, List
 from datetime import datetime
 
 class UserBase(BaseModel):
     email: str
     name: str
-    role: str = "store_staff"
+    role: str = "store_operator"
     is_active: bool = True
 
 class UserCreate(UserBase):
@@ -13,7 +13,13 @@ class UserCreate(UserBase):
 
 class UserResponse(UserBase):
     id: int
+    status: str = "active"
+    requested_role: Optional[str] = None
+    must_change_password: bool = False
     created_at: datetime
+    last_login_at: Optional[datetime] = None
+    approved_by: Optional[int] = None
+    approved_at: Optional[datetime] = None
     model_config = ConfigDict(from_attributes=True)
 
 class Token(BaseModel):
@@ -22,6 +28,8 @@ class Token(BaseModel):
     role: str
     user_name: str
     email: str
+    status: str = "active"
+    must_change_password: bool = False
     expires_in_hours: Optional[int] = None
     requires_2fa: Optional[bool] = False
 
@@ -31,11 +39,74 @@ class LoginRequest(BaseModel):
     remember_me: Optional[bool] = False
     two_factor_code: Optional[str] = None
 
+class SignupRequest(BaseModel):
+    name: str
+    email: str
+    password: str
+    confirm_password: Optional[str] = None
+    role: str = "store_operator"  # administrator, kitchen_manager, store_operator
+    invite_code: Optional[str] = None
+
+class SignupResponse(BaseModel):
+    status: str
+    message: str
+    role: Optional[str] = None
+    account_status: Optional[str] = None
+    access_token: Optional[str] = None
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
+    confirm_password: Optional[str] = None
+
+class AuthUserResponse(BaseModel):
+    id: int
+    name: str
+    email: str
+    role: str
+    requested_role: Optional[str] = None
+    status: str
+    must_change_password: bool
+    created_at: datetime
+    last_login_at: Optional[datetime] = None
+    model_config = ConfigDict(from_attributes=True)
+
+class InviteCodeCreate(BaseModel):
+    role: str = "administrator"
+    expires_in_days: int = 7
+
+class InviteCodeResponse(BaseModel):
+    id: int
+    code: Optional[str] = None  # Raw invite code shown only once at creation
+    role: str
+    created_by: Optional[int] = None
+    creator_email: Optional[str] = None
+    expires_at: datetime
+    used_by: Optional[int] = None
+    user_email: Optional[str] = None
+    used_at: Optional[datetime] = None
+    created_at: datetime
+    is_expired: bool = False
+    is_used: bool = False
+    model_config = ConfigDict(from_attributes=True)
+
+class UserStatusUpdate(BaseModel):
+    status: str  # active, disabled, rejected
+    role: Optional[str] = None  # When approving, admin can optionally change role
+
+class UserRoleUpdate(BaseModel):
+    role: str
+
+class AdminPasswordReset(BaseModel):
+    force_change: bool = True
+    new_password: Optional[str] = None
+
+# Legacy schemas preserved for backward compatibility
 class RegisterRequest(BaseModel):
     email: str
     password: str
     name: str
-    role: Optional[str] = "store_staff"
+    role: Optional[str] = "store_operator"
 
 class ForgotPasswordRequest(BaseModel):
     email: str

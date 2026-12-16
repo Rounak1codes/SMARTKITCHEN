@@ -11,43 +11,19 @@ class FEFOException(Exception):
         self.shortfall = shortfall
         self.available = available
 
-def get_fefo_allocations(
-    db: Session,
-    item_id: int,
+def allocate_batches_fefo(
+    item: Item,
+    batches: List[Batch],
     requested_qty: float,
-    as_of_date: Optional[date] = None
+    as_of_date: date
 ) -> Tuple[List[Dict[str, Any]], float, float]:
-    """
-    Simulates or computes FEFO batch allocations without committing transactions.
-    Returns: (allocations, total_allocated, shortfall)
-    """
-    if as_of_date is None:
-        as_of_date = date.today()
-
-    item = db.query(Item).filter(Item.id == item_id).first()
-    if not item:
-        raise FEFOException(f"Item with ID {item_id} not found.")
-
-    # Select all active batches with quantity > 0, ordered by expiry date ASC, received date ASC
-    batches = (
-        db.query(Batch)
-        .filter(
-            Batch.item_id == item_id,
-            Batch.quantity > 0,
-            Batch.status == "active"
-        )
-        .order_by(Batch.expiry_date.asc(), Batch.received_date.asc())
-        .all()
-    )
-
+    """Allocates requested quantity across pre-fetched batches ordered by earliest expiry."""
     allocations = []
     remaining_needed = requested_qty
     total_allocated = 0.0
 
     for batch in batches:
-        # Check if batch has expired
         if batch.expiry_date < as_of_date:
-            # Skip expired batch from FEFO issuing (flagged for quarantine/wastage)
             continue
 
         if remaining_needed <= 0:
@@ -80,6 +56,38 @@ def get_fefo_allocations(
 
     shortfall = max(0.0, requested_qty - total_allocated)
     return allocations, total_allocated, shortfall
+
+
+def get_fefo_allocations(
+    db: Session,
+    item_id: int,
+    requested_qty: float,
+    as_of_date: Optional[date] = None
+) -> Tuple[List[Dict[str, Any]], float, float]:
+    """
+    Simulates or computes FEFO batch allocations without committing transactions.
+    Returns: (allocations, total_allocated, shortfall)
+    """
+    if as_of_date is None:
+        as_of_date = date.today()
+
+    item = db.query(Item).filter(Item.id == item_id).first()
+    if not item:
+        raise FEFOException(f"Item with ID {item_id} not found.")
+
+    # Select all active batches with quantity > 0, ordered by expiry date ASC, received date ASC
+    batches = (
+        db.query(Batch)
+        .filter(
+            Batch.item_id == item_id,
+            Batch.quantity > 0,
+            Batch.status == "active"
+        )
+        .order_by(Batch.expiry_date.asc(), Batch.received_date.asc())
+        .all()
+    )
+
+    return allocate_batches_fefo(item, batches, requested_qty, as_of_date)
 
 def issue_stock_fefo(
     db: Session,

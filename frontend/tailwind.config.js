@@ -7,19 +7,35 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Refined single brand accent (Linear / Stripe style deep blue)
+        // Espresso Brown Brand Tokens
+        brand: {
+          50: '#FAF5F1',
+          100: '#F0E3DA',
+          200: '#E0C8B8',
+          300: '#C9A38C',
+          400: '#A87A5E',
+          500: '#85553C', // "IQ" in wordmark, chart secondary, links on light surfaces
+          600: '#5C3A28', // Primary brand action, buttons, active nav, focus rings
+          700: '#4A2C1C', // Hover
+          800: '#3B2216', // Active / pressed
+          900: '#2A170E',
+          950: '#1C0D08',
+          tint: 'rgba(92,58,40,0.10)',
+          ring: 'rgba(92,58,40,0.28)',
+        },
+        // Accent aliased directly to espresso brand palette
         accent: {
-          50: '#F0F5FE',
-          100: '#E1EBFC',
-          200: '#C7DAF9',
-          300: '#9EBEF5',
-          400: '#6E9AEE',
-          500: '#2F5BEA', // Primary brand action
-          600: '#2448D8',
-          700: '#1D37BA',
-          800: '#1A2E96',
-          900: '#192A77',
-          950: '#101B49',
+          50: '#FAF5F1',
+          100: '#F0E3DA',
+          200: '#E0C8B8',
+          300: '#C9A38C',
+          400: '#A87A5E',
+          500: '#85553C',
+          600: '#5C3A28',
+          700: '#4A2C1C',
+          800: '#3B2216',
+          900: '#2A170E',
+          950: '#1C0D08',
         },
         // Strict functional status tokens (WCAG AA compliant against light backgrounds)
         status: {
@@ -71,17 +87,23 @@ export default {
           'sans-serif'
         ],
         display: [
+          'Fraunces',
           'Inter',
-          'system-ui',
-          '-apple-system',
-          'sans-serif'
+          'serif'
         ],
         mono: [
-          '"JetBrains Mono"',
           'ui-monospace',
           'SFMono-Regular',
+          'Menlo',
+          'Monaco',
+          'Consolas',
           'monospace'
         ],
+      },
+      fontWeight: {
+        normal: '400',
+        medium: '500',
+        semibold: '600',
       },
       borderRadius: {
         'sm': '6px',

@@ -1,14 +1,14 @@
 from datetime import date, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
 
 from backend.app.core.database import get_db
 from backend.app.models.transaction import StockTransaction
 from backend.app.models.inventory import Item, Batch
 from backend.app.schemas.transaction import WastageCreate, TransactionResponse
-from backend.app.api.deps import get_current_user
+from backend.app.api.deps import get_current_user, require_auth
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/wastage", tags=["Wastage & Food Loss"])
@@ -17,7 +17,8 @@ router = APIRouter(prefix="/wastage", tags=["Wastage & Food Loss"])
 def get_wastage_logs(
     reason: Optional[str] = None,
     days: int = 60,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
 ):
     since_date = date.today() - timedelta(days=days)
     query = db.query(StockTransaction).filter(
@@ -27,7 +28,11 @@ def get_wastage_logs(
     if reason and reason != "all":
         query = query.filter(StockTransaction.wastage_reason == reason)
 
-    txs = query.order_by(StockTransaction.transaction_date.desc(), StockTransaction.created_at.desc()).all()
+    txs = (
+        query.options(joinedload(StockTransaction.item), joinedload(StockTransaction.batch))
+        .order_by(StockTransaction.transaction_date.desc(), StockTransaction.created_at.desc())
+        .all()
+    )
 
     results = []
     for t in txs:
@@ -110,7 +115,11 @@ def log_wastage(
     )
 
 @router.get("/analytics")
-def get_wastage_analytics(days: int = 90, db: Session = Depends(get_db)):
+def get_wastage_analytics(
+    days: int = 90,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
+):
     """Multi-dimensional wastage analytics: by reason, by top item, by week, and total financial loss."""
     since_date = date.today() - timedelta(days=days)
     txs = (

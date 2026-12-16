@@ -10,4 +10,5 @@ export * from './Table';
 export * from './EmptyState';
 export * from './Skeleton';
 export * from './IngredientIcon';
+export * from './Logo';
 

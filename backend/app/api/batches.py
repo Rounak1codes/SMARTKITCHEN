@@ -1,13 +1,13 @@
 from datetime import date, datetime, timedelta
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from backend.app.core.database import get_db
 from backend.app.models.inventory import Item, Batch
 from backend.app.models.transaction import StockTransaction
 from backend.app.schemas.inventory import BatchCreate, BatchResponse
-from backend.app.api.deps import get_current_user
+from backend.app.api.deps import get_current_user, require_auth
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/batches", tags=["Batch Inventory"])
@@ -16,7 +16,8 @@ router = APIRouter(prefix="/batches", tags=["Batch Inventory"])
 def get_batches(
     item_id: Optional[int] = None,
     status: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
 ):
     today = date.today()
     query = db.query(Batch)
@@ -105,13 +106,22 @@ def receive_stock(
     )
 
 @router.get("/expiring-board")
-def get_expiring_board(db: Session = Depends(get_db)):
+def get_expiring_board(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_auth)
+):
     """Categorizes active batches into 3-day, 7-day, and 14-day expiry buckets for the Kanban board."""
     today = date.today()
-    batches = db.query(Batch).filter(
-        Batch.status == "active",
-        Batch.quantity > 0
-    ).order_by(Batch.expiry_date.asc()).all()
+    batches = (
+        db.query(Batch)
+        .options(joinedload(Batch.item))
+        .filter(
+            Batch.status == "active",
+            Batch.quantity > 0
+        )
+        .order_by(Batch.expiry_date.asc())
+        .all()
+    )
 
     board = {
         "expired": [],

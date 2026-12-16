@@ -24,7 +24,7 @@ export function SegmentedControl<T extends string = string>({
   const heightClass = size === 'sm' ? 'h-8 text-xs' : 'h-9 text-xs';
 
   return (
-    <div className={`inline-flex items-center p-1 rounded-md bg-[#F3F4F6] border border-[#E5E7EB] ${heightClass} ${className}`}>
+    <div className={`inline-flex items-center p-1 rounded-xl bg-white/50 backdrop-blur-sm border border-[var(--glass-stroke)] ${heightClass} ${className}`}>
       {options.map((opt) => {
         const optValue = typeof opt === 'string' ? opt : opt.value;
         const optLabel = typeof opt === 'string' ? opt : opt.label;
@@ -36,16 +36,16 @@ export function SegmentedControl<T extends string = string>({
             key={optValue}
             type="button"
             onClick={() => onChange(optValue)}
-            className={`h-full px-3 rounded font-medium transition-all flex items-center gap-1.5 whitespace-nowrap select-none cursor-pointer ${
+            className={`h-full px-3 rounded-lg font-medium transition-all flex items-center gap-1.5 whitespace-nowrap select-none cursor-pointer ${
               isSelected
-                ? 'bg-white text-[#111827] shadow-[0_1px_2px_rgba(16,24,40,0.06)] font-semibold'
-                : 'text-[#5B6472] hover:text-[#111827] hover:bg-black/[0.02]'
+                ? 'bg-white text-[#5C3A28] shadow-xs font-semibold ring-1 ring-[#5C3A28]/20'
+                : 'text-[#6B5F57] hover:text-[#1F1A17] hover:bg-white/40'
             }`}
           >
             <span>{optLabel}</span>
             {optCount !== undefined && (
               <span className={`text-xs px-1.5 py-0.2 rounded-full tabular-nums ${
-                isSelected ? 'bg-[#F3F4F6] text-[#374151]' : 'text-[#8A92A0]'
+                isSelected ? 'bg-[#F0E3DA] text-[#5C3A28]' : 'text-[#8F837A]'
               }`}>
                 {optCount}
               </span>
