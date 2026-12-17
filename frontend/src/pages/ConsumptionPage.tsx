@@ -44,8 +44,8 @@ export const ConsumptionPage: React.FC = () => {
   useEffect(() => {
     fetchConsumption();
     const handleRefresh = () => fetchConsumption();
-    window.addEventListener('kitcheniq-refresh', handleRefresh);
-    return () => window.removeEventListener('kitcheniq-refresh', handleRefresh);
+    window.addEventListener('forkcast:refresh', handleRefresh);
+    return () => window.removeEventListener('forkcast:refresh', handleRefresh);
   }, [selectedMeal, daysFilter]);
 
   const handleExportCsv = () => {
@@ -56,8 +56,8 @@ export const ConsumptionPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="Meal Consumption Ledger"
-        description="Audit ledger of ingredient inventory consumed across Breakfast, Lunch, Snacks, and Dinner"
+        title="Consumption"
+        description="Every ingredient issued to the kitchen, by meal and day."
         primaryAction={
           <Button
             variant="primary"
@@ -110,7 +110,7 @@ export const ConsumptionPage: React.FC = () => {
           />
 
           <div className="flex items-center gap-2.5">
-            <span className="text-xs text-[#5B6472]">Period:</span>
+            <span className="text-xs text-[#515B52]">Period:</span>
             <Select
               containerClassName="w-36"
               value={String(daysFilter)}
@@ -180,7 +180,7 @@ export const ConsumptionPage: React.FC = () => {
                           #{log.batch_number}
                         </span>
                       ) : (
-                        <span className="text-neutral-400 text-xs font-mono">
+                        <span className="text-tray-500 text-xs font-mono">
                           Auto-FEFO
                         </span>
                       )}

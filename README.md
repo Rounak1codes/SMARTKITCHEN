@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="frontend/assets/brand/logo-wordmark.svg" alt="KitchenIQ" height="56" />
+  <img src="frontend/assets/brand/logo-wordmark.svg" alt="Forkcast" height="56" />
 </p>
 
-# KitchenIQ
+# Forkcast
 
 Inventory, expiry and demand-forecasting software for institutional kitchens: hostel messes, school and college canteens, corporate cafeterias and hospital kitchens.
 
-Kitchens that run on paper registers and spreadsheets run out of staples, over-buy perishables, and throw away older stock that got pushed behind newer deliveries. KitchenIQ tracks every delivery as a batch with its own expiry date, tells staff which batch to use first, forecasts what the kitchen will need, and suggests what to order and when.
+Kitchens that run on paper registers and spreadsheets run out of staples, over-buy perishables, and throw away older stock that got pushed behind newer deliveries. Forkcast tracks every delivery as a batch with its own expiry date, tells staff which batch to use first, forecasts what the kitchen will need, and suggests what to order and when.
 
 ## Features
 

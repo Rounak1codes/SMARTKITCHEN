@@ -175,7 +175,7 @@ def _migrate_to_organizations(cur) -> None:
 
 
 if __name__ == "__main__":
-    print("[*] Running KitchenIQ database migrations...")
+    print("[*] Running Forkcast database migrations...")
     run_migrations()
     print("[OK] Database migrations applied successfully.")
 

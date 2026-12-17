@@ -4,59 +4,53 @@ interface LogoMarkProps {
   size?: number;
   variant?: 'default' | 'dark' | 'mono';
   className?: string;
+  /** Rise the tines in like a forecast drawing itself (respects reduced motion via CSS). */
+  animated?: boolean;
 }
 
 /**
- * Single shared KitchenIQ brand mark (110x110 cooking pot with lid, handles, and amber steam).
- * Matches master asset frontend/assets/brand/logo.svg.
+ * Forkcast mark: a fork whose three tines rise like forecast bars, the
+ * tallest one in coral. Master asset: frontend/assets/brand/logo.svg.
  */
-export const KitchenIQLogoMark: React.FC<LogoMarkProps> = ({
+export const ForkcastLogoMark: React.FC<LogoMarkProps> = ({
   size = 32,
   variant = 'default',
   className = '',
+  animated = false,
 }) => {
   const isMono = variant === 'mono';
   const isDark = variant === 'dark';
-
-  const bgFill = isMono ? 'currentColor' : isDark ? '#8b5938' : '#7c4d2e';
-  const potFill = isMono ? '#ffffff' : '#fbf3e8';
-  const steamStroke = isMono ? '#ffffff' : '#f5af65';
+  const tile = isMono ? 'currentColor' : isDark ? '#F4F6EF' : '#1F5A40';
+  const fork = isMono ? '#FFFFFF' : isDark ? '#1F5A40' : '#F4F6EF';
+  const peak = isMono ? '#FFFFFF' : '#F16C4B';
+  const tine = (delay: number): React.CSSProperties | undefined =>
+    animated
+      ? {
+          transformBox: 'fill-box',
+          transformOrigin: 'bottom',
+          animation: `fc-grow-y 700ms cubic-bezier(0.16,1,0.3,1) ${delay}ms both`,
+        }
+      : undefined;
 
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 110 110"
+      viewBox="0 0 64 64"
       width={size}
       height={size}
       role="img"
-      aria-label="KitchenIQ"
-      className={`kiq-logo flex-shrink-0 ${className}`}
-      style={{ width: `${size}px`, height: `${size}px`, minWidth: '16px', minHeight: '16px' }}
+      aria-label="Forkcast"
+      className={`flex-shrink-0 ${className}`}
+      style={{ width: size, height: size }}
     >
-      <rect width="110" height="110" rx="26" fill={bgFill} />
-      {isDark && (
-        <rect
-          x="1"
-          y="1"
-          width="108"
-          height="108"
-          rx="25"
-          fill="none"
-          stroke="#fbf3e8"
-          strokeOpacity="0.38"
-          strokeWidth="2"
-        />
-      )}
-      <path d="M30 60H80V72Q80 84 68 84H42Q30 84 30 72Z" fill={potFill} />
-      <rect x="27" y="54" width="56" height="8" rx="4" fill={potFill} />
-      <rect x="19" y="62" width="9" height="5" rx="2.5" fill={potFill} />
-      <rect x="82" y="62" width="9" height="5" rx="2.5" fill={potFill} />
+      <rect width="64" height="64" rx="15" fill={tile} />
+      <rect x="18.25" y="19" width="5" height="14" rx="2.5" fill={fork} style={tine(0)} />
+      <rect x="25.75" y="15.5" width="5" height="17.5" rx="2.5" fill={fork} style={tine(70)} />
+      <rect x="33.25" y="12" width="5" height="21" rx="2.5" fill={fork} style={tine(140)} />
+      <rect x="40.75" y="8.5" width="5" height="24.5" rx="2.5" fill={peak} style={tine(210)} />
       <path
-        d="M43 46Q39 40 43 34Q47 28 43 22M55 46Q51 40 55 34Q59 28 55 22M67 46Q63 40 67 34Q71 28 67 22"
-        fill="none"
-        stroke={steamStroke}
-        strokeWidth="4"
-        strokeLinecap="round"
+        d="M18.25 30h27.5v2.5a8.5 8.5 0 0 1-8.5 8.5H34.5v12.5a2.5 2.5 0 0 1-5 0V41h-2.75a8.5 8.5 0 0 1-8.5-8.5z"
+        fill={fork}
       />
     </svg>
   );
@@ -67,48 +61,26 @@ interface LogoProps {
   variant?: 'default' | 'dark' | 'mono';
   wordmarkClassName?: string;
   className?: string;
-  iqGradient?: boolean;
+  animated?: boolean;
 }
 
-export const KitchenIQLogo: React.FC<LogoProps> = ({
+export const ForkcastLogo: React.FC<LogoProps> = ({
   markSize = 32,
   variant = 'default',
-  wordmarkClassName = 'text-[18px]',
+  wordmarkClassName = 'text-[19px]',
   className = '',
-  iqGradient = true,
+  animated = false,
 }) => {
-  const isMono = variant === 'mono';
-  const isDark = variant === 'dark';
-
-  const kitchenColor = isMono ? 'currentColor' : isDark ? '#fbf3e8' : '#3b2415';
-
+  const color = variant === 'mono' ? 'currentColor' : variant === 'dark' ? '#F4F6EF' : '#123A2A';
   return (
-    <div className={`kiq-logo-lockup inline-flex items-center gap-[10px] select-none ${className}`}>
-      <KitchenIQLogoMark size={markSize} variant={variant} />
+    <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
+      <ForkcastLogoMark size={markSize} variant={variant} animated={animated} />
       <span
-        className={`font-semibold tracking-[-0.02em] whitespace-nowrap leading-none flex items-center ${wordmarkClassName}`}
-        style={{ fontFamily: "'Outfit', var(--font-sans)" }}
+        className={`font-display font-bold leading-none whitespace-nowrap ${wordmarkClassName}`}
+        style={{ color, letterSpacing: '-0.035em' }}
       >
-        <span style={{ color: kitchenColor, fontWeight: 700 }}>Kitchen</span>
-        {iqGradient && !isMono ? (
-          <span
-            style={{
-              fontWeight: 800,
-              background: isDark
-                ? 'linear-gradient(135deg, #f5af65 0%, #c9843f 100%)'
-                : 'linear-gradient(135deg, #c9843f 0%, #7c4d2e 100%)',
-              WebkitBackgroundClip: 'text',
-              backgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              marginLeft: '1px',
-            }}
-          >
-            IQ
-          </span>
-        ) : (
-          <span style={{ color: isMono ? 'currentColor' : '#85553C', fontWeight: 800 }}>IQ</span>
-        )}
+        Forkcast
       </span>
-    </div>
+    </span>
   );
 };

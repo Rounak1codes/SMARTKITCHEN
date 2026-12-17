@@ -1,11 +1,11 @@
 <p>
-  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="KitchenIQ" height="44" />
+  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="Forkcast" height="44" />
 </p>
 
-# KitchenIQ System Architecture & Technical Specification
+# Forkcast System Architecture & Technical Specification
 
 ## 1. System Overview
-**KitchenIQ** is an inventory and demand forecasting platform for institutional kitchens: hostel messes, canteens, corporate cafeterias and hospital kitchens.
+**Forkcast** is an inventory and demand forecasting platform for institutional kitchens: hostel messes, canteens, corporate cafeterias and hospital kitchens.
 
 ```mermaid
 graph TD

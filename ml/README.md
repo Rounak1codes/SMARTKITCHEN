@@ -1,8 +1,8 @@
 <p>
-  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="KitchenIQ" height="44" />
+  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="Forkcast" height="44" />
 </p>
 
-# KitchenIQ ML Demand Forecasting Engine
+# Forkcast ML Demand Forecasting Engine
 
 ## Methodology
 The forecasting pipeline predicts 7-day and 14-day institutional ingredient consumption using historical dining usage, meal types, diner headcounts, and calendar features.

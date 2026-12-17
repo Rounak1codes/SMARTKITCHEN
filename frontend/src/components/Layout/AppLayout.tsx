@@ -6,7 +6,7 @@ import { CommandPalette } from '../CommandPalette';
 import { QuickActionModals } from '../Modals/QuickActionModals';
 import { ChangePasswordModal } from '../Modals/ChangePasswordModal';
 import { useAuth } from '../../context/AuthContext';
-import { KitchenIQLogo } from '../ui/Logo';
+import { ForkcastLogo } from '../ui/Logo';
 
 export const AppLayout: React.FC = () => {
   const { user } = useAuth();
@@ -46,24 +46,24 @@ export const AppLayout: React.FC = () => {
       {mobileOpen && (
         <button 
           aria-label="Close navigation" 
-          className="fixed inset-0 z-20 bg-black/20 backdrop-blur-[1px] md:hidden" 
+          className="fixed inset-0 z-[25] bg-[rgba(12,18,14,0.45)] md:hidden" style={{ animation: 'fc-fade 200ms ease-out both' }} 
           onClick={() => setMobileOpen(false)} 
         />
       )}
 
       {/* Main Content Container */}
-      <div className={`min-h-screen transition-all duration-200 ${collapsed ? 'md:pl-16' : 'md:pl-60'}`}>
+      <div className={`min-h-screen transition-[padding] duration-component ease-out ${collapsed ? 'md:pl-[72px]' : 'md:pl-60'}`}>
         <Header 
           onOpenNavigation={() => setMobileOpen(true)}
           onOpenCommandPalette={() => setIsCommandOpen(true)}
           onQuickAction={handleQuickAction}
         />
 
-        <main className="p-6 sm:p-8 lg:p-10 max-w-[1440px] mx-auto space-y-7">
+        <main id="main-content" className="px-4 py-6 sm:px-8 sm:py-8 lg:px-10 max-w-[1440px] mx-auto">
           {/* Print-only monochrome brand header */}
           <div className="print-only hidden items-center justify-between">
-            <KitchenIQLogo markSize={28} variant="mono" wordmarkClassName="text-[18px]" />
-            <span className="text-xs text-neutral-600">Institutional Dining Operations Report</span>
+            <ForkcastLogo markSize={28} variant="mono" wordmarkClassName="text-[18px]" />
+            <span className="text-xs text-neutral-600">Stock report</span>
           </div>
           <Outlet context={{ triggerQuickAction: handleQuickAction }} />
         </main>
@@ -81,7 +81,7 @@ export const AppLayout: React.FC = () => {
         actionType={activeModal}
         onClose={() => setActiveModal(null)}
         onSuccess={() => {
-          window.dispatchEvent(new Event('kitcheniq-refresh'));
+          window.dispatchEvent(new Event('forkcast:refresh'));
         }}
       />
 

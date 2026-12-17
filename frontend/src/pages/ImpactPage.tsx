@@ -21,7 +21,7 @@ export const ImpactPage: React.FC = () => {
 
   if (loading || !data) {
     return (
-      <div className="py-24 text-center text-xs text-neutral-400 font-medium">
+      <div className="py-24 text-center text-xs text-tray-500 font-medium">
         Loading evaluation targets and impact benchmarks...
       </div>
     );
@@ -33,8 +33,8 @@ export const ImpactPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="Evaluation Targets & Sustainability"
-        description="Benchmark comparisons measuring KitchenIQ automated FEFO operations against baseline manual registers"
+        title="Impact targets"
+        description="How Forkcast is doing against the targets set for stock-outs, alert accuracy and wastage."
       />
 
       {/* Evaluation Context Card */}
@@ -162,7 +162,7 @@ export const ImpactPage: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between w-full">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-[#5C3A28]" />
+                    <ShieldCheck className="w-4 h-4 text-[#1F5A40]" />
                     <CardTitle className="text-sm">Digital Auditing</CardTitle>
                   </div>
                   <Badge status="neutral">SDG 9</Badge>

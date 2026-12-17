@@ -23,7 +23,7 @@ test:
 	$(PYTHON) -m pytest backend/tests -v
 
 dev:
-	@echo "Starting KitchenIQ servers..."
+	@echo "Starting Forkcast servers..."
 	@echo "Backend starting on http://localhost:8000"
 	@echo "Frontend starting on http://localhost:5173"
 ifeq ($(OS),Windows_NT)

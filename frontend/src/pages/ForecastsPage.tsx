@@ -114,8 +114,8 @@ export const ForecastsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="Demand Forecasting & Model Evaluation"
-        description="Predictive demand pipeline comparing Baseline (7d Moving Avg), Ridge Regression, Random Forest, and Gradient Boosting"
+        title="Forecasts"
+        description="Expected demand per ingredient. Four models are compared per item and the most accurate one is used."
         primaryAction={
           canAccess(['admin']) ? (
             <Button
@@ -172,7 +172,7 @@ export const ForecastsPage: React.FC = () => {
 
       {/* Forecast Line Chart & Metric Summary */}
       {loading ? (
-        <div className="h-64 rounded-xl bg-white border border-neutral-200/80 flex items-center justify-center text-xs text-neutral-400 font-medium">
+        <div className="h-64 rounded-xl bg-white border border-neutral-200/80 flex items-center justify-center text-xs text-tray-500 font-medium">
           Computing multi-model predictive forecast...
         </div>
       ) : forecastData ? (
@@ -220,19 +220,19 @@ export const ForecastsPage: React.FC = () => {
                   <AreaChart data={chartData} margin={{ top: 12, right: 12, left: -14, bottom: 0 }}>
                     <defs>
                       <linearGradient id="forecastFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#5C3A28" stopOpacity={0.12} />
-                        <stop offset="100%" stopColor="#5C3A28" stopOpacity={0.0} />
+                        <stop offset="0%" stopColor="#1F5A40" stopOpacity={0.12} />
+                        <stop offset="100%" stopColor="#1F5A40" stopOpacity={0.0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F1F3" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EDF0EA" />
                     <XAxis 
                       dataKey="displayDate" 
-                      tick={{ fontSize: 11, fill: '#6B7280' }} 
-                      axisLine={{ stroke: '#E5E7EB' }} 
+                      tick={{ fontSize: 11, fill: '#5F6A60' }} 
+                      axisLine={{ stroke: '#DEE3DA' }} 
                       tickLine={false} 
                     />
                     <YAxis 
-                      tick={{ fontSize: 11, fill: '#6B7280' }} 
+                      tick={{ fontSize: 11, fill: '#5F6A60' }} 
                       axisLine={false} 
                       tickLine={false} 
                     />
@@ -240,11 +240,11 @@ export const ForecastsPage: React.FC = () => {
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
                         borderRadius: '8px',
-                        border: '1px solid #E5E7EB',
-                        color: '#111827',
+                        border: '1px solid #DEE3DA',
+                        color: '#17201B',
                         fontSize: '12px',
                         padding: '8px 12px',
-                        boxShadow: '0 4px 12px -2px rgba(16, 24, 40, 0.08)',
+                        boxShadow: '0 4px 12px -2px rgba(18, 32, 26, 0.08)',
                       }}
                       formatter={(val: any) => [`${val} ${selectedItem?.unit}`, 'Projected Demand']}
                     />
@@ -252,7 +252,7 @@ export const ForecastsPage: React.FC = () => {
                       isAnimationActive={false} 
                       type="monotone" 
                       dataKey="predicted_demand" 
-                      stroke="#5C3A28" 
+                      stroke="#1F5A40" 
                       strokeWidth={2} 
                       fill="url(#forecastFill)" 
                     />
@@ -310,7 +310,7 @@ export const ForecastsPage: React.FC = () => {
                               Selected
                             </span>
                           ) : (
-                            <span className="text-xs text-neutral-400">Benchmarked</span>
+                            <span className="text-xs text-tray-600">Benchmarked</span>
                           )}
                         </TableCell>
                       </TableRow>

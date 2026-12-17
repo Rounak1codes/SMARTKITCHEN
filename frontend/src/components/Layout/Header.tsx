@@ -26,18 +26,19 @@ interface AlertItem {
 }
 
 const routeContextMap: Record<string, { section: string; title: string }> = {
-  '/app/dashboard': { section: 'Operations', title: 'Dashboard' },
-  '/app/inventory': { section: 'Operations', title: 'Inventory master' },
-  '/app/fefo': { section: 'Operations', title: 'FEFO engine' },
-  '/app/consumption': { section: 'Operations', title: 'Meal consumption' },
-  '/app/wastage': { section: 'Operations', title: 'Wastage' },
-  '/app/menu': { section: 'Planning & supply', title: 'Menu planner' },
-  '/app/forecasts': { section: 'Planning & supply', title: 'Demand forecast' },
-  '/app/reorders': { section: 'Planning & supply', title: 'Purchase orders' },
-  '/app/expiry': { section: 'Planning & supply', title: 'Expiry kanban' },
-  '/app/impact': { section: 'Administration', title: 'Evaluation targets' },
-  '/app/reports': { section: 'Administration', title: 'Reports & export' },
-  '/app/settings': { section: 'Administration', title: 'Settings' },
+  '/app/dashboard': { section: 'Today', title: 'Dashboard' },
+  '/app/station': { section: 'Today', title: 'My station' },
+  '/app/inventory': { section: 'Receive & store', title: 'Inventory' },
+  '/app/expiry': { section: 'Receive & store', title: 'Expiry board' },
+  '/app/fefo': { section: 'Issue', title: 'FEFO issuing' },
+  '/app/consumption': { section: 'Issue', title: 'Consumption' },
+  '/app/wastage': { section: 'Issue', title: 'Wastage' },
+  '/app/menu': { section: 'Plan & order', title: 'Menu planner' },
+  '/app/forecasts': { section: 'Plan & order', title: 'Forecasts' },
+  '/app/reorders': { section: 'Plan & order', title: 'Purchase orders' },
+  '/app/impact': { section: 'Review', title: 'Impact targets' },
+  '/app/reports': { section: 'Review', title: 'Reports' },
+  '/app/settings': { section: 'Review', title: 'Settings' },
 };
 
 export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandPalette, onQuickAction }) => {
@@ -65,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
 
   const roleConfig: Record<UserRole, { label: string; badgeColor: string }> = {
     administrator: { label: 'Administrator', badgeColor: 'bg-purple-50 text-purple-700 border-purple-200' },
-    kitchen_manager: { label: 'Kitchen Manager', badgeColor: 'bg-[#F0E3DA] text-[#5C3A28] border-[#E0C8B8]' },
+    kitchen_manager: { label: 'Kitchen Manager', badgeColor: 'bg-[#D8E8DD] text-[#1F5A40] border-[#B4D1BE]' },
     store_operator: { label: 'Store Operator', badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   };
 
@@ -112,10 +113,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
     }
   }, [showUserMenu, focusedMenuIndex]);
 
-  // Global escape key listener to close user menu
+  // Global escape key listener: closes any open header popover
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && showUserMenu) {
+      if (e.key !== 'Escape') return;
+      setShowNotifications(false);
+      setShowActionMenu(false);
+      if (showUserMenu) {
         setShowUserMenu(false);
         setFocusedMenuIndex(-1);
         avatarBtnRef.current?.focus();
@@ -202,36 +206,36 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
 
   return (
     <>
-      <header className="sticky top-0 z-20 h-16 border-b border-[var(--glass-stroke)] bg-white/[0.55] backdrop-blur-[18px] saturate-[140%] shadow-[var(--glass-shadow)] px-4 sm:px-8 flex items-center justify-between gap-4 select-none">
+      <header className="sticky top-0 z-20 h-16 border-b border-[var(--glass-stroke)] bg-[#EEF1EA]/95 shadow-dropdown px-4 sm:px-8 flex items-center justify-between gap-4 select-none">
         {/* Left: Mobile Nav Button & Title (Deduplicated on desktop to prevent repeating page H1) */}
         <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={onOpenNavigation}
             aria-label="Open navigation"
-            className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-xl text-[#4B5563] hover:bg-white/70 cursor-pointer"
+            className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-xl text-[#515B52] hover:bg-white/70 cursor-pointer"
           >
             <Menu className="h-4 w-4" />
           </button>
 
-          <span className="md:hidden font-semibold text-sm text-[#111827] truncate">
+          <span className="md:hidden font-semibold text-sm text-[#17201B] truncate">
             {currentContext.title}
           </span>
         </div>
 
         {/* Center: Search trigger filling full width */}
-        <div className="flex-1 max-w-lg hidden sm:block mx-4">
+        <div className="flex-1 min-w-0 max-w-lg hidden sm:block mx-2 lg:mx-4">
           <button
             onClick={onOpenCommandPalette}
-            className="w-full h-9 px-3.5 rounded-xl border border-[var(--glass-stroke)] bg-white/60 hover:bg-white/90 hover:border-slate-300 text-[#6E625A] hover:text-[#374151] transition-all flex items-center gap-2.5 text-xs group cursor-pointer shadow-xs"
+            className="w-full h-9 px-3.5 rounded-xl border border-[var(--glass-stroke)] bg-white/60 hover:bg-white/90 hover:border-slate-300 text-[#5F6A60] hover:text-[#3C453E] transition-all flex items-center gap-2.5 text-xs group cursor-pointer shadow-xs"
             title="Search inventory, batches, actions..."
           >
-            <Search className="w-3.5 h-3.5 text-[#6E625A] group-hover:text-[#4B5563] flex-shrink-0" />
+            <Search className="w-3.5 h-3.5 text-[#5F6A60] group-hover:text-[#515B52] flex-shrink-0" />
             <span className="truncate flex-1 text-left">Search inventory, batches, actions...</span>
           </button>
         </div>
 
         {/* Right: Quick Actions Menu + Notifications + 32px User Avatar (8px scale) */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {/* Quick Actions Trigger */}
           <div ref={actionMenuRef} className="relative">
             <Button
@@ -239,26 +243,27 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
               size="sm"
               icon={<Plus className="w-3.5 h-3.5" />}
               onClick={() => setShowActionMenu(!showActionMenu)}
-              className="pr-2.5 h-9"
+              className="pr-2.5 h-9 whitespace-nowrap"
+              aria-label="Quick actions"
             >
-              <span>Quick actions</span>
+              <span className="hidden sm:inline">Quick actions</span>
               <ChevronDown className="w-3.5 h-3.5 opacity-80 ml-0.5" />
             </Button>
 
             {showActionMenu && (
-              <div className="absolute right-0 mt-1.5 w-60 rounded-2xl glass-card-strong border border-[var(--glass-stroke)] shadow-[var(--glass-shadow)] py-2 z-50 text-xs">
+              <div className="absolute right-0 mt-1.5 w-60 rounded-2xl glass-card-strong border border-[var(--glass-stroke)] shadow-dropdown py-2 z-50 text-xs">
                 <button
                   onClick={() => { onQuickAction('receive_stock'); setShowActionMenu(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#374151] hover:bg-white/80 hover:text-[#111827] transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#3C453E] hover:bg-white/80 hover:text-[#17201B] transition-colors cursor-pointer"
                 >
-                  <div className="w-6 h-6 rounded-lg bg-[#F0E3DA] text-[#5C3A28] flex items-center justify-center flex-shrink-0 shadow-xs">
+                  <div className="w-6 h-6 rounded-lg bg-[#D8E8DD] text-[#1F5A40] flex items-center justify-center flex-shrink-0 shadow-xs">
                     <Plus className="w-3.5 h-3.5" />
                   </div>
                   <span>Receive stock (goods-in)</span>
                 </button>
                 <button
                   onClick={() => { onQuickAction('fefo_issue'); setShowActionMenu(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#374151] hover:bg-white/80 hover:text-[#111827] transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#3C453E] hover:bg-white/80 hover:text-[#17201B] transition-colors cursor-pointer"
                 >
                   <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0 shadow-xs">
                     <ArrowDownRight className="w-3.5 h-3.5" />
@@ -267,7 +272,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                 </button>
                 <button
                   onClick={() => { onQuickAction('log_wastage'); setShowActionMenu(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#374151] hover:bg-white/80 hover:text-[#111827] transition-colors cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#3C453E] hover:bg-white/80 hover:text-[#17201B] transition-colors cursor-pointer"
                 >
                   <div className="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center flex-shrink-0 shadow-xs">
                     <Trash2 className="w-3.5 h-3.5" />
@@ -282,7 +287,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
           <div ref={notifMenuRef} className="relative">
             <button
               onClick={() => setShowNotifications(!showNotifications)}
-              className="relative h-9 w-9 rounded-xl text-[#5B6472] hover:text-[#111827] hover:bg-white/70 transition-colors inline-flex items-center justify-center cursor-pointer border border-transparent hover:border-slate-200/50"
+              className="relative h-9 w-9 rounded-xl text-[#515B52] hover:text-[#17201B] hover:bg-white/70 transition-colors inline-flex items-center justify-center cursor-pointer border border-transparent hover:border-slate-200/50"
               title="Notifications"
             >
               <Bell className="w-4 h-4" />
@@ -292,9 +297,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-1.5 w-84 sm:w-92 glass-card-strong border border-[var(--glass-stroke)] rounded-2xl shadow-[var(--glass-shadow)] p-4 z-50 text-xs">
+              <div className="absolute right-0 mt-1.5 w-84 sm:w-92 glass-card-strong border border-[var(--glass-stroke)] rounded-2xl shadow-dropdown p-4 z-50 text-xs">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-200/60">
-                  <div className="font-semibold text-[#111827] flex items-center gap-1.5">
+                  <div className="font-semibold text-[#17201B] flex items-center gap-1.5">
                     <span>Notifications</span>
                     {unreadCount > 0 && (
                       <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200/70">
@@ -306,7 +311,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                     <button
                       onClick={handleTriggerScan}
                       disabled={isScanning}
-                      className="p-1 rounded-lg text-[#8A92A0] hover:text-[#111827] hover:bg-white/60 cursor-pointer"
+                      className="p-1 rounded-lg text-[#646F66] hover:text-[#17201B] hover:bg-white/60 cursor-pointer"
                       title="Scan expiry telemetry"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
@@ -314,7 +319,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                     {unreadCount > 0 && (
                       <button
                         onClick={handleMarkAllRead}
-                        className="text-[12px] text-[#5C3A28] hover:text-[#4A2C1C] font-semibold cursor-pointer"
+                        className="text-[12px] text-[#1F5A40] hover:text-[#184A35] font-semibold cursor-pointer"
                       >
                         Mark all read
                       </button>
@@ -324,7 +329,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
 
                 <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
                   {alerts.length === 0 ? (
-                    <div className="py-6 text-center text-[#8A92A0] text-xs">
+                    <div className="py-6 text-center text-[#646F66] text-xs">
                       No active notifications
                     </div>
                   ) : (
@@ -342,7 +347,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                             <span className="truncate">{a.title}</span>
                           </span>
                         </div>
-                        <p className="text-[12px] text-[#5B6472] line-clamp-2 pl-5 leading-relaxed">
+                        <p className="text-[12px] text-[#515B52] line-clamp-2 pl-5 leading-relaxed">
                           {a.message}
                         </p>
                       </div>
@@ -367,7 +372,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                 if (!showUserMenu) setFocusedMenuIndex(0);
               }}
               onKeyDown={handleTriggerAvatarKeyDown}
-              className="w-8 h-8 rounded-full bg-[#F0E3DA] text-[#5C3A28] border border-[#E0C8B8] flex items-center justify-center text-xs font-semibold hover:bg-[#E6D5C9] active:bg-[#D9C4B5] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5C3A28]/40 focus-visible:ring-offset-2 flex-shrink-0 cursor-pointer select-none"
+              className="w-8 h-8 rounded-full bg-[#D8E8DD] text-[#1F5A40] border border-[#B4D1BE] flex items-center justify-center text-xs font-semibold hover:bg-[#DEE3DA] active:bg-[#C4CCC1] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F5A40]/40 focus-visible:ring-offset-2 flex-shrink-0 cursor-pointer select-none"
               title={`${user?.name || 'User'} (${roleConfig[currentRole]?.label})`}
             >
               {userInitial}
@@ -381,18 +386,18 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                 aria-orientation="vertical"
                 aria-labelledby="user-menu-button"
                 onKeyDown={handleMenuKeyDown}
-                className="absolute right-0 mt-2 w-56 rounded-2xl glass-card-strong border border-[var(--glass-stroke)] shadow-[var(--glass-shadow)] p-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
+                className="absolute right-0 mt-2 w-56 rounded-2xl glass-card-strong border border-[var(--glass-stroke)] shadow-dropdown p-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100"
               >
                 {/* Header: User Name + Role */}
                 <div className="px-3 py-2.5 border-b border-slate-200/60 select-none">
-                  <div className="font-semibold text-[#1F1A17] truncate leading-tight">
+                  <div className="font-semibold text-[#17201B] truncate leading-tight">
                     {user?.name || 'Authorized Staff'}
                   </div>
-                  <div className="text-[11px] text-[#6B5F57] truncate mt-0.5">
-                    {user?.email || 'user@kitcheniq.local'}
+                  <div className="text-[11px] text-[#515B52] truncate mt-0.5">
+                    {user?.email || 'Signed in'}
                   </div>
                   {user?.organization_name && (
-                    <div className="text-[11px] font-medium text-[#5C3A28] truncate mt-1" title="Your organization">
+                    <div className="text-[11px] font-medium text-[#1F5A40] truncate mt-1" title="Your organization">
                       {user.organization_name}
                     </div>
                   )}
@@ -411,9 +416,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                     role="menuitem"
                     tabIndex={focusedMenuIndex === 0 ? 0 : -1}
                     onClick={handleOpenProfile}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#374151] hover:bg-white/80 hover:text-[#111827] focus:bg-white/80 focus:text-[#111827] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#5C3A28]/30 transition-colors text-left cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#3C453E] hover:bg-white/80 hover:text-[#17201B] focus:bg-white/80 focus:text-[#17201B] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F5A40]/30 transition-colors text-left cursor-pointer"
                   >
-                    <User className="w-3.5 h-3.5 text-[#6B5F57]" />
+                    <User className="w-3.5 h-3.5 text-[#515B52]" />
                     <span>Profile</span>
                   </button>
 
@@ -423,9 +428,9 @@ export const Header: React.FC<HeaderProps> = ({ onOpenNavigation, onOpenCommandP
                     role="menuitem"
                     tabIndex={focusedMenuIndex === 1 ? 0 : -1}
                     onClick={handleOpenSettings}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#374151] hover:bg-white/80 hover:text-[#111827] focus:bg-white/80 focus:text-[#111827] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#5C3A28]/30 transition-colors text-left cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#3C453E] hover:bg-white/80 hover:text-[#17201B] focus:bg-white/80 focus:text-[#17201B] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1F5A40]/30 transition-colors text-left cursor-pointer"
                   >
-                    <SettingsIcon className="w-3.5 h-3.5 text-[#6B5F57]" />
+                    <SettingsIcon className="w-3.5 h-3.5 text-[#515B52]" />
                     <span>Settings</span>
                   </button>
 

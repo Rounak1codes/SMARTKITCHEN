@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 export interface PageHeaderProps {
   title: string;
@@ -21,54 +21,42 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   filterSlot,
   className = '',
 }) => {
-  return (
-    <div className={`relative overflow-hidden py-1 px-0.5 space-y-2.5 ${className}`}>
-      {/* Soft concentric arcs at right edge (8% opacity, warm stroke) sitting directly on backdrop */}
-      <svg
-        className="absolute right-0 top-1/2 -translate-y-1/2 h-28 w-64 pointer-events-none opacity-[0.08] text-[#C26432]"
-        viewBox="0 0 240 100"
-        fill="none"
-      >
-        <circle cx="240" cy="50" r="30" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="240" cy="50" r="55" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="240" cy="50" r="80" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="240" cy="50" r="105" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
+  useEffect(() => {
+    document.title = `${title} · Forkcast`;
+  }, [title]);
 
+  return (
+    <div className={`space-y-2 card-entrance ${className}`}>
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav className="flex items-center gap-1.5 text-xs text-[#8F837A] select-none relative z-10">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-tray-500">
           {breadcrumbs.map((crumb, idx) => (
             <React.Fragment key={idx}>
-              {idx > 0 && <span className="text-[#C26432]/30">/</span>}
+              {idx > 0 && <span aria-hidden="true">/</span>}
               {crumb.href ? (
-                <a href={crumb.href} className="hover:text-[#1F1A17] transition-colors">
+                <a href={crumb.href} className="hover:text-tray-900 transition-colors">
                   {crumb.label}
                 </a>
               ) : (
-                <span className="text-[#6B5F57] font-medium">{crumb.label}</span>
+                <span className="text-tray-700 font-medium">{crumb.label}</span>
               )}
             </React.Fragment>
           ))}
         </nav>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <h1 className="font-display text-[30px] font-semibold tracking-[-0.02em] leading-tight text-[#1F1A17]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-[28px] sm:text-[32px] font-bold tracking-[-0.032em] leading-[1.08] text-tray-900">
               {title}
             </h1>
             {badge}
           </div>
-          {description && (
-            <p className="text-xs text-[#5F544D]">
-              {description}
-            </p>
-          )}
+          {description && <p className="mt-1.5 max-w-[70ch] text-[15px] leading-relaxed text-tray-600">{description}</p>}
         </div>
 
         {(primaryAction || secondaryActions || filterSlot) && (
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
             {filterSlot}
             {secondaryActions}
             {primaryAction}

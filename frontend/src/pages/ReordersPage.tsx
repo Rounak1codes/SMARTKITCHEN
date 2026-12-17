@@ -69,8 +69,8 @@ export const ReordersPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="Reorder Alerts & Purchase Orders"
-        description="Autonomous procurement suggestions formulated from: Lead-Time Forecast + Safety Stock - Usable Stock"
+        title="Purchase orders"
+        description="Suggested orders: forecast demand over the lead time, plus safety stock, minus usable stock."
         primaryAction={
           <SegmentedControl
             options={[
@@ -226,20 +226,20 @@ export const ReordersPage: React.FC = () => {
                 {orders.map((po) => (
                   <TableRow key={po.id}>
                     <TableCell>
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB] font-semibold">
+                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#EDF0EA] text-[#3C453E] border border-[#DEE3DA] font-semibold">
                         {po.po_number}
                       </span>
                     </TableCell>
-                    <TableCell className="font-medium text-[#111827]">
+                    <TableCell className="font-medium text-[#17201B]">
                       {po.supplier}
                     </TableCell>
-                    <TableCell className="text-[#374151] tabular-nums font-normal">
+                    <TableCell className="text-[#3C453E] tabular-nums font-normal">
                       {formatReadableDate(po.created_at)}
                     </TableCell>
-                    <TableCell numeric className="text-[#5B6472]">
+                    <TableCell numeric className="text-[#515B52]">
                       {po.items_count || po.items?.length || 1}
                     </TableCell>
-                    <TableCell numeric className="font-semibold text-[#111827]">
+                    <TableCell numeric className="font-semibold text-[#17201B]">
                       ₹{Math.round(po.total_cost_inr || 0).toLocaleString('en-IN')}
                     </TableCell>
                     <TableCell>

@@ -291,8 +291,8 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Settings & Administration"
-        description="Configure inventory thresholds, manage staff accounts, and invite your team."
+        title="Settings"
+        description="Stock thresholds, team accounts and invite codes."
       />
 
       {statusMessage && (
@@ -500,7 +500,7 @@ export const SettingsPage: React.FC = () => {
                   <TableBody>
                     {filteredUsers.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-neutral-400 text-xs">
+                        <TableCell colSpan={5} className="text-center py-8 text-tray-500 text-xs">
                           No users matching filter "{statusFilter}".
                         </TableCell>
                       </TableRow>
@@ -569,7 +569,7 @@ export const SettingsPage: React.FC = () => {
                                     <AlertTriangle className="w-3 h-3" /> Password Reset Pending
                                   </span>
                                 ) : (
-                                  <span className="text-neutral-400">Regular</span>
+                                  <span className="text-tray-500">Regular</span>
                                 )}
                               </div>
                             </TableCell>
@@ -672,7 +672,7 @@ export const SettingsPage: React.FC = () => {
                 <TableBody>
                   {invitesList.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-6 text-neutral-400 text-xs">
+                      <TableCell colSpan={5} className="text-center py-6 text-tray-500 text-xs">
                         No active or historical invite codes.
                       </TableCell>
                     </TableRow>
@@ -728,7 +728,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* Invite Code Generator Modal */}
       {showInviteModal && (
-        <div className="fixed inset-0 z-50 bg-neutral-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-neutral-900/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl border border-neutral-200 shadow-xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
               <div className="flex items-center gap-2">
@@ -741,7 +741,7 @@ export const SettingsPage: React.FC = () => {
                   setShowInviteModal(false);
                   setGeneratedInviteCode(null);
                 }}
-                className="text-neutral-400 hover:text-neutral-600 p-1"
+                className="text-tray-500 hover:text-neutral-600 p-1"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -860,7 +860,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* Password Reset Notification Modal */}
       {resetModalData && (
-        <div className="fixed inset-0 z-50 bg-neutral-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-neutral-900/40 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl border border-neutral-200 shadow-xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center gap-2 pb-3 border-b border-neutral-100 text-emerald-800">
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />

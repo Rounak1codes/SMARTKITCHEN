@@ -8,6 +8,7 @@ from backend.app.core.database import get_db
 from backend.app.models.inventory import Item, Batch
 from backend.app.models.transaction import StockTransaction
 from backend.app.models.alert import SystemAlert
+from backend.app.models.forecast import ForecastRun
 from backend.app.services.reorder_engine import compute_purchase_suggestions
 from backend.app.api.deps import require_manager_or_admin
 from backend.app.models.user import User
@@ -59,8 +60,9 @@ def get_dashboard_overview(
         category_map[cat]["value"] += val
         category_map[cat]["usable_units"] += usable
 
-    # Forecast accuracy metric (simulated / test evaluation benchmark)
-    forecast_accuracy_pct = 93.9
+    # Items with at least one forecast run. There is no measured accuracy figure yet,
+    # so the dashboard reports coverage instead of a made-up percentage.
+    items_forecast = db.query(func.count(func.distinct(ForecastRun.item_id))).scalar() or 0
 
     # 2. Charts Data
     # A) Stock by Category
@@ -91,7 +93,7 @@ def get_dashboard_overview(
             "date": r[0].strftime("%b %d"),
             "cost": round(float(r[1] or 0), 2),
             "quantity": round(float(r[2] or 0), 1),
-            "diners": int(r[3] or 480)
+            "diners": int(r[3]) if r[3] else None
         }
         for r in daily_consumption_records
     ]
@@ -264,8 +266,10 @@ def get_dashboard_overview(
             "low_stock_items": low_stock_count,
             "expiring_in_7_days": expiring_in_7d_count,
             "wastage_cost_month_inr": wastage_cost_month,
-            "forecast_accuracy_pct": forecast_accuracy_pct,
-            "forecast_delta_pct": "+1.8%"
+            "items_forecast": items_forecast,
+            # Kept for older clients; no measured accuracy exists, so these are empty.
+            "forecast_accuracy_pct": None,
+            "forecast_delta_pct": None
         },
         "charts": {
             "stock_by_category": stock_by_category,

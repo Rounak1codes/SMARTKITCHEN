@@ -1,9 +1,9 @@
-# KitchenIQ - PowerShell Launcher
+# Forkcast - PowerShell Launcher
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 
 Write-Host "========================================================" -ForegroundColor Cyan
-Write-Host "  KitchenIQ - Institutional Dining Operations" -ForegroundColor Cyan
+Write-Host "  Forkcast - Stock, expiry and demand forecasting" -ForegroundColor Cyan
 Write-Host "  Initializing local launcher..." -ForegroundColor Cyan
 Write-Host "========================================================" -ForegroundColor Cyan
 Write-Host ""
@@ -50,7 +50,7 @@ Start-Process "http://localhost:5173/"
 
 Write-Host ""
 Write-Host "========================================================" -ForegroundColor Green
-Write-Host "  KitchenIQ is running!" -ForegroundColor Green
+Write-Host "  Forkcast is running!" -ForegroundColor Green
 Write-Host "  - Web App:      http://localhost:5173/" -ForegroundColor White
 Write-Host "  - Backend API:  http://localhost:8000/docs" -ForegroundColor White
 Write-Host "========================================================" -ForegroundColor Green

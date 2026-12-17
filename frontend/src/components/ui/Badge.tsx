@@ -10,11 +10,11 @@ export interface StatusDotProps {
 
 export const StatusDot: React.FC<StatusDotProps> = ({ status, pulse = false, className = '' }) => {
   const dotColor = {
-    healthy: 'bg-[#15803D]',
-    warning: 'bg-[#B45309]',
-    critical: 'bg-[#B91C1C]',
-    neutral: 'bg-[#8F837A]',
-    accent: 'bg-[#5C3A28]',
+    healthy: 'bg-[#2E7329]',
+    warning: 'bg-[#7E530C]',
+    critical: 'bg-[#C13D20]',
+    neutral: 'bg-[#646F66]',
+    accent: 'bg-[#1F5A40]',
   }[status];
 
   return (
@@ -42,29 +42,29 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => {
   const statusStyles = {
     healthy: {
-      subtle: 'bg-white/75 text-[#15803D] border-[#15803D]/35 shadow-xs',
-      outline: 'border-[#15803D]/40 text-[#15803D]',
-      dot: 'text-[#15803D]',
+      subtle: 'bg-white/75 text-[#2E7329] border-[#2E7329]/35 shadow-xs',
+      outline: 'border-[#2E7329]/40 text-[#2E7329]',
+      dot: 'text-[#2E7329]',
     },
     warning: {
-      subtle: 'bg-white/75 text-[#B45309] border-[#B45309]/35 shadow-xs',
-      outline: 'border-[#B45309]/40 text-[#B45309]',
-      dot: 'text-[#B45309]',
+      subtle: 'bg-white/75 text-[#7E530C] border-[#7E530C]/35 shadow-xs',
+      outline: 'border-[#7E530C]/40 text-[#7E530C]',
+      dot: 'text-[#7E530C]',
     },
     critical: {
-      subtle: 'bg-white/75 text-[#B91C1C] border-[#B91C1C]/35 shadow-xs',
-      outline: 'border-[#B91C1C]/40 text-[#B91C1C]',
-      dot: 'text-[#B91C1C]',
+      subtle: 'bg-white/75 text-[#C13D20] border-[#C13D20]/35 shadow-xs',
+      outline: 'border-[#C13D20]/40 text-[#C13D20]',
+      dot: 'text-[#C13D20]',
     },
     neutral: {
-      subtle: 'bg-white/75 text-[#6B5F57] border-[#6B5F57]/30 shadow-xs',
-      outline: 'border-[#6B5F57]/35 text-[#6B5F57]',
-      dot: 'text-[#6B5F57]',
+      subtle: 'bg-white/75 text-[#515B52] border-[#515B52]/30 shadow-xs',
+      outline: 'border-[#515B52]/35 text-[#515B52]',
+      dot: 'text-[#515B52]',
     },
     accent: {
-      subtle: 'bg-white/75 text-[#5C3A28] border-[#5C3A28]/35 shadow-xs',
-      outline: 'border-[#5C3A28]/40 text-[#5C3A28]',
-      dot: 'text-[#5C3A28]',
+      subtle: 'bg-white/75 text-[#1F5A40] border-[#1F5A40]/35 shadow-xs',
+      outline: 'border-[#1F5A40]/40 text-[#1F5A40]',
+      dot: 'text-[#1F5A40]',
     },
   }[status];
 

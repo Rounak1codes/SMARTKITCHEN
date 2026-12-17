@@ -2,7 +2,7 @@ import React, { useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth, type UserRole } from './context/AuthContext';
 import { AppLayout } from './components/Layout/AppLayout';
-import { KitchenIQLogo } from './components/ui/Logo';
+import { ForkcastLogo } from './components/ui/Logo';
 
 // Lazy-loaded route components
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
@@ -24,12 +24,9 @@ const ForbiddenPage = lazy(() => import('./pages/ForbiddenPage').then(m => ({ de
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 
 const RouteLoadingFallback = () => (
-  <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-xs text-[#6B5F57]">
-    <KitchenIQLogo markSize={40} wordmarkClassName="text-[22px]" />
-    <div className="flex items-center">
-      <div className="w-4 h-4 border-2 border-[#7c4d2e] border-t-transparent rounded-full animate-spin mr-2" />
-      <span>Loading station telemetry...</span>
-    </div>
+  <div role="status" className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-sm text-tray-600">
+    <ForkcastLogo markSize={40} wordmarkClassName="text-[22px]" />
+    <span>Loading…</span>
   </div>
 );
 

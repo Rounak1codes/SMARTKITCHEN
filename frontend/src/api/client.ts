@@ -3,9 +3,19 @@
 // API lives on a different host.
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 
+const TOKEN_KEY = 'forkcast_session_token';
+// Read the pre-rebrand key once so open sessions survive the rename.
+const LEGACY_TOKEN_KEY = 'kitcheniq_session_token';
+
 let inMemoryToken: string | null = null;
 try {
-  inMemoryToken = sessionStorage.getItem('kitcheniq_session_token');
+  inMemoryToken = sessionStorage.getItem(TOKEN_KEY);
+  const legacy = sessionStorage.getItem(LEGACY_TOKEN_KEY);
+  if (!inMemoryToken && legacy) {
+    inMemoryToken = legacy;
+    sessionStorage.setItem(TOKEN_KEY, legacy);
+  }
+  sessionStorage.removeItem(LEGACY_TOKEN_KEY);
 } catch {
   // ignore
 }
@@ -14,9 +24,9 @@ export function setAuthToken(token: string | null) {
   inMemoryToken = token;
   try {
     if (token) {
-      sessionStorage.setItem('kitcheniq_session_token', token);
+      sessionStorage.setItem(TOKEN_KEY, token);
     } else {
-      sessionStorage.removeItem('kitcheniq_session_token');
+      sessionStorage.removeItem(TOKEN_KEY);
     }
   } catch {
     // ignore
@@ -59,7 +69,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
       const hadSession = inMemoryToken !== null;
       setAuthToken(null);
       if (hadSession) {
-        window.dispatchEvent(new CustomEvent('kitcheniq:session_expired'));
+        window.dispatchEvent(new CustomEvent('forkcast:session_expired'));
       }
     }
 

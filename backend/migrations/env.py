@@ -1,4 +1,4 @@
-"""Alembic environment for KitchenIQ.
+"""Alembic environment for Forkcast.
 
 The database URL comes from the app's settings (DATABASE_URL), so the CLI and the
 app always migrate the same database. When the app runs migrations itself

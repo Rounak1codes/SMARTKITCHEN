@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     ENVIRONMENT: Literal["development", "test", "production"] = "development"
 
-    PROJECT_NAME: str = "KitchenIQ"
+    PROJECT_NAME: str = "Forkcast"
     API_V1_STR: str = "/api/v1"
 
     # Auth

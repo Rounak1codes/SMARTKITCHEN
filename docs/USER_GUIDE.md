@@ -1,11 +1,11 @@
 <p>
-  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="KitchenIQ" height="44" />
+  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="Forkcast" height="44" />
 </p>
 
-# KitchenIQ Operational User Guide
+# Forkcast Operational User Guide
 
 ## Introduction
-**KitchenIQ** is designed for institutional dining facilities (college hostels, hospitals, community kitchens) to optimize stock control, enforce First-Expired First-Out (FEFO) consumption, and predict future demand using scikit-learn machine learning algorithms.
+**Forkcast** is designed for institutional dining facilities (college hostels, hospitals, community kitchens) to optimize stock control, enforce First-Expired First-Out (FEFO) consumption, and predict future demand using scikit-learn machine learning algorithms.
 
 ---
 

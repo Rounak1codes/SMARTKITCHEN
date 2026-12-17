@@ -1,57 +1,63 @@
 <p>
-  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="KitchenIQ" height="48" />
+  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="Forkcast" height="48" />
 </p>
 
-# KitchenIQ Brand Usage Guide
+# Forkcast Brand Usage Guide
 
-## 1. Source of Truth
+## 1. The mark
 
-The single canonical brand mark lives at [`frontend/assets/brand/logo.svg`](../frontend/assets/brand/logo.svg) — an espresso rounded square containing a cream cooking pot with lid, handles, and three amber steam lines.
+The mark lives at [`frontend/assets/brand/logo.svg`](../frontend/assets/brand/logo.svg): a forest-green rounded tile holding an ivory fork. Its four tines rise left to right like a small bar chart, and the tallest tine is coral. It means "the oldest batch goes out first" (the fork) and "demand, forecast ahead" (the rising bars).
 
-In React UI code, always import from [`frontend/src/components/ui/Logo.tsx`](../frontend/src/components/ui/Logo.tsx) (`KitchenIQLogo` and `KitchenIQLogoMark`). Never copy-paste inline SVG definitions elsewhere.
+In React code, import from [`frontend/src/components/ui/Logo.tsx`](../frontend/src/components/ui/Logo.tsx): `ForkcastLogoMark` for the icon, `ForkcastLogo` for the lockup. Don't paste the SVG inline anywhere else.
 
 ---
 
-## 2. Color Palette
+## 2. Palette
 
 | Token | Hex | Role |
 | :--- | :--- | :--- |
-| Espresso Primary | `#7c4d2e` | Master icon background tile & primary interactive CTAs |
-| Deep Espresso | `#3b2415` | `"Kitchen"` wordmark & primary text |
-| Warm Cream | `#fbf3e8` | Pot silhouette, page backdrop base, dark-mode wordmark |
-| Amber Steam | `#f5af65` | Rising steam paths in mark & dark-mode accents |
-| Amber Gold | `#c9843f` | Gradient start for `"IQ"` (`#c9843f` -> `#7c4d2e`) |
+| `forest-600` | `#1F5A40` | Mark tile, primary buttons, links, focus rings |
+| Rail | `#0F2A1F` | Sidebar rail, auth stage, dark lockup background |
+| Ivory | `#F4F6EF` | Fork in the mark, text on forest |
+| Canvas | `#EEF1EA` | Page background |
+| `tray-900` (charcoal) | `#17201B` | Headings and body text |
+| `coral-400` | `#F16C4B` | The fourth tine; "use first" batches |
+| `turmeric-400` | `#E1A129` | Expiring within 7 days |
+
+Full scales (50 to 950) for forest, tray, leaf, coral and turmeric are in [`frontend/tailwind.config.js`](../frontend/tailwind.config.js).
+
+Coral is reserved: in the product it marks only the batch to use first and critical states. Don't use it for decoration.
 
 ---
 
-## 3. Wordmark Typography
+## 3. Type
 
-- **Font Family**: `Outfit` (bundled offline via `@fontsource/outfit`)
-- **Weights**: `700` for `"Kitchen"` (`#3b2415`), `800` for `"IQ"` (`#c9843f` to `#7c4d2e` gradient)
-- **Tracking**: `-0.02em` to `-0.03em`
-
----
-
-## 4. Spacing, Sizing & Rules
-
-- **Minimum Sizes**:
-  - Browser favicons: `16px` (`favicon-16.png` / `favicon.ico`)
-  - UI & Sidebar / Headers: `32px` minimum (`40px`–`48px` recommended on Auth & Splash screens)
-- **Clear Space**: Maintain at least **1/4 (25%)** of the mark's width of empty breathing room on all four sides.
-- **Aspect Ratio**: Always preserve `1:1` aspect ratio on the mark; never stretch, squash, rotate, or add drop-shadows that alter proportions.
-- **No Recoloring**: Do not replace `#7c4d2e`, `#fbf3e8`, or `#f5af65` with unapproved colors.
+- **Display / wordmark**: Bricolage Grotesque Variable, bold, tracking about `-0.02em` (`@fontsource-variable/bricolage-grotesque`).
+- **Body / UI**: Hanken Grotesk Variable (`@fontsource-variable/hanken-grotesk`).
+- The wordmark is a single word, "Forkcast", in one colour (charcoal on light, ivory on dark).
 
 ---
 
-## 5. Asset Variants
+## 4. Sizing and rules
 
-| File | Usage |
+- **Minimum sizes**: 16px for favicons; 28px in UI chrome; 40 to 48px on auth screens.
+- **Clear space**: at least a quarter of the mark's width on every side.
+- Keep the 1:1 ratio. Don't stretch, rotate, outline or add drop shadows.
+- Don't recolour the tile or swap the coral tine to another colour. On one-colour print, use `logo-mono.svg`.
+
+---
+
+## 5. Asset files
+
+| File | Use |
 | :--- | :--- |
-| `logo.svg` | Icon-only master vector (110×110 viewBox) |
-| `logo-wordmark.svg` / `logo-light-bg.svg` | Full horizontal lockup for light/cream surfaces |
-| `logo-dark-bg.svg` | Dark-surface lockup (lightened tile with `#fbf3e8` hairline rim & light wordmark) |
-| `logo-mono.svg` | Single-color monochrome SVG for print reports and stamps |
-| `favicon.svg`, `favicon.ico`, `favicon-16.png`, `favicon-32.png` | Browser tab & bookmark icons |
-| `apple-touch-icon.png` | 180×180 iOS Home Screen icon |
-| `icon-192.png`, `icon-512.png`, `icon-512-maskable.png` | PWA manifest icons (`icon-512-maskable.png` includes >=22% safe padding) |
-| `og-image.png` | 1200×630 Open Graph / Twitter share card |
+| `logo.svg` | Icon-only master (64×64 viewBox) |
+| `logo-wordmark.svg` / `logo-light-bg.svg` | Horizontal lockup for light surfaces |
+| `logo-dark-bg.svg` | Lockup for dark surfaces (ivory wordmark) |
+| `logo-mono.svg` | Single-colour version for print and stamps |
+| `favicon.svg`, `favicon.ico`, `favicon-16.png`, `favicon-32.png` | Browser tab icons |
+| `apple-touch-icon.png` | 180×180 iOS home-screen icon |
+| `icon-192.png`, `icon-512.png`, `icon-512-maskable.png` | PWA manifest icons (maskable has safe padding) |
+| `og-image.png` | 1200×630 share card |
+
+Copies used by the web app live in `frontend/public/`; the backend serves `frontend/assets/brand/`. Keep both in sync when the mark changes.

@@ -1,8 +1,8 @@
 <p>
-  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="KitchenIQ" height="44" />
+  <img src="../frontend/assets/brand/logo-wordmark.svg" alt="Forkcast" height="44" />
 </p>
 
-# KitchenIQ REST API Reference
+# Forkcast REST API Reference
 
 Base URL: `http://127.0.0.1:8000/api/v1`  
 Interactive OpenAPI Swagger Docs: `http://127.0.0.1:8000/docs`

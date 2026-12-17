@@ -21,7 +21,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
 
   const roleConfig: Record<UserRole, { label: string; badgeColor: string }> = {
     administrator: { label: 'System Administrator', badgeColor: 'bg-purple-50 text-purple-700 border-purple-200' },
-    kitchen_manager: { label: 'Kitchen Manager', badgeColor: 'bg-[#F0E3DA] text-[#5C3A28] border-[#E0C8B8]' },
+    kitchen_manager: { label: 'Kitchen Manager', badgeColor: 'bg-[#D8E8DD] text-[#1F5A40] border-[#B4D1BE]' },
     store_operator: { label: 'Store Operator', badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   };
 
@@ -33,7 +33,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         {/* Backdrop */}
         <div 
-          className="fixed inset-0 bg-black/25 backdrop-blur-[2px] transition-opacity"
+          className="fixed inset-0 bg-black/25 transition-opacity"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -43,16 +43,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
           role="dialog"
           aria-modal="true"
           aria-labelledby="profile-modal-title"
-          className="relative w-full max-w-md rounded-2xl glass-card-strong border border-[var(--glass-stroke)] shadow-[var(--glass-shadow)] p-6 z-10 animate-in fade-in zoom-in-95 duration-150"
+          className="relative w-full max-w-md rounded-2xl glass-card-strong border border-[var(--glass-stroke)] shadow-dropdown p-6 z-10 animate-in fade-in zoom-in-95 duration-150"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-4 border-b border-slate-200/60">
-            <h2 id="profile-modal-title" className="text-base font-semibold text-[#1F1A17]">
+            <h2 id="profile-modal-title" className="text-base font-semibold text-[#17201B]">
               User Profile
             </h2>
             <button
               onClick={onClose}
-              className="w-7 h-7 rounded-lg text-[#6B5F57] hover:text-[#1F1A17] hover:bg-white/70 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-lg text-[#515B52] hover:text-[#17201B] hover:bg-white/70 flex items-center justify-center transition-colors cursor-pointer"
               aria-label="Close profile"
             >
               <X className="w-4 h-4" />
@@ -62,16 +62,16 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
           {/* Profile Card */}
           <div className="py-5 space-y-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-full bg-[#F0E3DA] text-[#5C3A28] border border-[#E0C8B8] flex items-center justify-center text-xl font-semibold select-none flex-shrink-0">
+              <div className="w-14 h-14 rounded-full bg-[#D8E8DD] text-[#1F5A40] border border-[#B4D1BE] flex items-center justify-center text-xl font-semibold select-none flex-shrink-0">
                 {userInitial}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-base font-semibold text-[#1F1A17] truncate">
+                <div className="text-base font-semibold text-[#17201B] truncate">
                   {user?.name || 'Staff User'}
                 </div>
-                <div className="text-xs text-[#6B5F57] truncate mt-0.5 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#8F837A]" />
-                  <span>{user?.email || 'user@kitcheniq.local'}</span>
+                <div className="text-xs text-[#515B52] truncate mt-0.5 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[#646F66]" />
+                  <span>{user?.email || 'Signed in'}</span>
                 </div>
                 <div className="mt-2">
                   <span className={`inline-block text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${roleConfig[currentRole]?.badgeColor}`}>
@@ -83,9 +83,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
 
             {/* Account Details Box */}
             <div className="rounded-xl border border-[var(--glass-stroke)] bg-white/50 p-3.5 space-y-2 text-xs">
-              <div className="flex items-center justify-between text-[#6B5F57]">
+              <div className="flex items-center justify-between text-[#515B52]">
                 <span className="flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-[#8F837A]" />
+                  <Shield className="w-3.5 h-3.5 text-[#646F66]" />
                   <span>Account Status</span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
@@ -93,12 +93,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
                   Active
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[#6B5F57]">
+              <div className="flex items-center justify-between text-[#515B52]">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#8F837A]" />
+                  <Clock className="w-3.5 h-3.5 text-[#646F66]" />
                   <span>Session Telemetry</span>
                 </span>
-                <span className="font-medium text-[#1F1A17]">Authenticated</span>
+                <span className="font-medium text-[#17201B]">Authenticated</span>
               </div>
             </div>
           </div>

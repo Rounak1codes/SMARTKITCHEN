@@ -176,7 +176,7 @@ def export_items_csv(
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv",
-        headers={"Content-Disposition": f"attachment; filename=kitcheniq_inventory_{today}.csv"}
+        headers={"Content-Disposition": f"attachment; filename=forkcast_inventory_{today}.csv"}
     )
 
 @router.post("/import/csv")

@@ -129,7 +129,7 @@ def custom_swagger_ui_html():
     logo_html = (
         '<div style="background:#fbf3e8;border-bottom:1px solid #e0c8b8;padding:12px 24px;'
         'display:flex;align-items:center;gap:12px;font-family:system-ui,-apple-system,sans-serif;">'
-        '<img src="/brand/logo.svg" width="32" height="32" alt="KitchenIQ" style="display:block;" />'
+        '<img src="/brand/logo.svg" width="32" height="32" alt="Forkcast" style="display:block;" />'
         '<span style="font-weight:700;font-size:18px;color:#3b2415;letter-spacing:-0.02em;">'
         'Kitchen<span style="color:#7c4d2e;font-weight:800;">IQ</span></span>'
         '<span style="font-size:12px;color:#726257;margin-left:4px;">REST API Reference</span>'

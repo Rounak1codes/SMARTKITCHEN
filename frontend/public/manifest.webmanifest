@@ -1,11 +1,11 @@
 {
-  "name": "KitchenIQ — Smart Kitchen Inventory & FEFO Dispatch",
-  "short_name": "KitchenIQ",
-  "description": "Smart kitchen inventory management, FEFO issuing engine, demand forecasting, and automated reorders for institutional dining halls.",
+  "name": "Forkcast",
+  "short_name": "Forkcast",
+  "description": "Batch-level stock, first-expired-first-out issuing, demand forecasts and reorder suggestions for institutional kitchens.",
   "start_url": "/app/dashboard",
   "display": "standalone",
-  "theme_color": "#7c4d2e",
-  "background_color": "#fbf3e8",
+  "theme_color": "#1F5A40",
+  "background_color": "#EEF1EA",
   "icons": [
     {
       "src": "/icon-192.png",

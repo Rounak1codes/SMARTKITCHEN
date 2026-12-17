@@ -1,4 +1,4 @@
-# Multi-stage Dockerfile for KitchenIQ
+# Multi-stage Dockerfile for Forkcast
 # Stage 1: Build Frontend
 FROM node:22-alpine AS frontend-builder
 WORKDIR /app/frontend
@@ -36,9 +36,9 @@ COPY scripts/seed_admin.py ./scripts/seed_admin.py
 COPY frontend/assets/brand/ ./frontend/assets/brand/
 COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
-LABEL org.opencontainers.image.title="KitchenIQ" \
-      org.opencontainers.image.description="Smart Kitchen Inventory & FEFO Dispatch" \
-      org.opencontainers.image.vendor="KitchenIQ Operations" \
+LABEL org.opencontainers.image.title="Forkcast" \
+      org.opencontainers.image.description="Stock, expiry and demand forecasting for institutional kitchens" \
+      org.opencontainers.image.vendor="Forkcast" \
       org.opencontainers.image.icon="/brand/icon-512.png"
 
 # Setup data directory and set permissions for non-root user.

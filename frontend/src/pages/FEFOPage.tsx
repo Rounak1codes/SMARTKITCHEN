@@ -91,7 +91,7 @@ export const FEFOPage: React.FC = () => {
       setRequestedQty('');
       fetchPickList();
       apiFetch<any[]>('/items').then(setItems).catch(console.error);
-      window.dispatchEvent(new Event('kitcheniq-refresh'));
+      window.dispatchEvent(new Event('forkcast:refresh'));
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -105,8 +105,8 @@ export const FEFOPage: React.FC = () => {
       <div className="print-only">
         <div className="flex justify-between items-baseline mb-2">
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-black">KitchenIQ Dining Complex</h1>
-            <p className="text-xs text-neutral-600">KitchenIQ FEFO Pick List & Batch Dispatch Manifest</p>
+            <h1 className="text-xl font-semibold tracking-tight text-black">Forkcast Dining Complex</h1>
+            <p className="text-xs text-neutral-600">Forkcast FEFO Pick List & Batch Dispatch Manifest</p>
           </div>
           <div className="text-right text-xs text-neutral-600">
             <div>Printed: {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
@@ -117,8 +117,8 @@ export const FEFOPage: React.FC = () => {
 
       {/* Page Header */}
       <PageHeader
-        title="FEFO Issue Engine & Pick List"
-        description="First-Expired, First-Out rule engine ensuring oldest batches are consumed first for preparation"
+        title="FEFO issuing"
+        description="Issue stock first-expired, first-out. Forkcast picks the batches for you."
         primaryAction={
           <Button
             variant="secondary"
@@ -174,7 +174,7 @@ export const FEFOPage: React.FC = () => {
 
               {/* Item Selector */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#374151]">
+                <label className="block text-xs font-medium text-[#3C453E]">
                   Select Catalog Item *
                 </label>
                 <Select
@@ -196,22 +196,22 @@ export const FEFOPage: React.FC = () => {
 
               {/* Selected Item Telemetry Summary */}
               {selectedItemObj && (
-                <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#E8E8E4] text-xs space-y-1.5">
+                <div className="p-3.5 rounded-lg bg-[#F6F8F4] border border-[#DEE3DA] text-xs space-y-1.5">
                   <div className="flex justify-between">
-                    <span className="text-[#5B6472]">Storage Location:</span>
-                    <span className="font-medium text-[#111827]">
+                    <span className="text-[#515B52]">Storage Location:</span>
+                    <span className="font-medium text-[#17201B]">
                       {selectedItemObj.storage_location || 'General Store'}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#5B6472]">Active Batches:</span>
-                    <span className="font-medium text-[#111827]">
+                    <span className="text-[#515B52]">Active Batches:</span>
+                    <span className="font-medium text-[#17201B]">
                       {selectedItemObj.batches?.length || 0}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-[#5B6472]">Usable Active Stock:</span>
-                    <span className="font-semibold text-[#111827] tabular-nums">
+                    <span className="text-[#515B52]">Usable Active Stock:</span>
+                    <span className="font-semibold text-[#17201B] tabular-nums">
                       {selectedItemObj.usable_stock} {selectedItemObj.unit}
                     </span>
                   </div>
@@ -233,7 +233,7 @@ export const FEFOPage: React.FC = () => {
                     }}
                     actionRight={
                       selectedItemObj ? (
-                        <span className="text-xs text-neutral-400 pr-2 font-medium">
+                        <span className="text-xs text-tray-500 pr-2 font-medium">
                           {selectedItemObj.unit}
                         </span>
                       ) : undefined
@@ -264,18 +264,18 @@ export const FEFOPage: React.FC = () => {
 
               {/* Allocation Simulation Preview */}
               {previewResult && (
-                <div className="p-3.5 rounded-lg bg-[#F9FAFB] border border-[#E8E8E4] space-y-2 text-xs">
-                  <div className="font-semibold text-[#111827] flex items-center justify-between pb-1.5 border-b border-[#F0F0EE]">
+                <div className="p-3.5 rounded-lg bg-[#F6F8F4] border border-[#DEE3DA] space-y-2 text-xs">
+                  <div className="font-semibold text-[#17201B] flex items-center justify-between pb-1.5 border-b border-[#EDF0EA]">
                     <span>Simulated FEFO Allocation</span>
-                    <span className="text-xs text-[#5B6472]">
+                    <span className="text-xs text-[#515B52]">
                       Total: {previewResult.requested_quantity} {previewResult.unit}
                     </span>
                   </div>
                   <div className="space-y-1.5">
                     {previewResult.allocations?.map((al: any, i: number) => (
-                      <div key={i} className="flex justify-between text-xs text-[#4B5563]">
+                      <div key={i} className="flex justify-between text-xs text-[#515B52]">
                         <span>Batch #{al.batch_number} (Exp: {al.expiry_date})</span>
-                        <span className="font-semibold text-[#111827] tabular-nums">
+                        <span className="font-semibold text-[#17201B] tabular-nums">
                           Deduct: {al.deducted_quantity} {previewResult.unit}
                         </span>
                       </div>
@@ -285,7 +285,7 @@ export const FEFOPage: React.FC = () => {
               )}
 
               {/* Action Buttons with Clear Disabled Explanations */}
-              <div className="space-y-2.5 pt-2 border-t border-[#F0F0EE]">
+              <div className="space-y-2.5 pt-2 border-t border-[#EDF0EA]">
                 <div className="flex gap-2.5">
                   <Button
                     variant="secondary"
@@ -311,7 +311,7 @@ export const FEFOPage: React.FC = () => {
 
                 {/* Validation hint */}
                 {!selectedItemId ? (
-                  <p className="text-xs text-[#8A92A0] text-center">
+                  <p className="text-xs text-[#646F66] text-center">
                     Select an item and quantity to calculate batch allocation
                   </p>
                 ) : !isQtyValid ? (
@@ -339,14 +339,14 @@ export const FEFOPage: React.FC = () => {
                 </CardDescription>
               </div>
               {pickList?.plan_date && (
-                <div className="text-xs text-[#5B6472] font-medium">
-                  Plan Date: <span className="text-[#111827] font-semibold">{pickList.plan_date}</span>
+                <div className="text-xs text-[#515B52] font-medium">
+                  Plan Date: <span className="text-[#17201B] font-semibold">{pickList.plan_date}</span>
                 </div>
               )}
             </CardHeader>
             <CardContent className="p-0">
               {loadingPickList ? (
-                <div className="p-10 text-center text-xs text-[#8A92A0]">
+                <div className="p-10 text-center text-xs text-[#646F66]">
                   Computing planned recipes and FEFO pick queue...
                 </div>
               ) : (!pickList || !pickList.picks || pickList.picks.length === 0) ? (
@@ -374,7 +374,7 @@ export const FEFOPage: React.FC = () => {
 
                       return (
                         <TableRow key={task.sequence} className={isShortfall ? 'bg-red-50/40 hover:bg-red-50/60' : ''}>
-                          <TableCell className="text-center font-semibold text-[#5B6472] tabular-nums px-2">
+                          <TableCell className="text-center font-semibold text-[#515B52] tabular-nums px-2">
                             {task.sequence}
                           </TableCell>
 
@@ -386,7 +386,7 @@ export const FEFOPage: React.FC = () => {
                                   {task.item_name}
                                 </div>
                                 <div className="text-xs text-neutral-500 flex items-center gap-1 mt-0.5 truncate">
-                                  <MapPin className="w-3 h-3 text-neutral-400 shrink-0" />
+                                  <MapPin className="w-3 h-3 text-tray-500 shrink-0" />
                                   <span className="truncate">{task.storage_location}</span>
                                 </div>
                               </div>
@@ -399,13 +399,13 @@ export const FEFOPage: React.FC = () => {
                                 DEFICIT
                               </span>
                             ) : (
-                              <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#F3F4F6] text-[#374151] border border-[#E5E7EB]">
+                              <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#EDF0EA] text-[#3C453E] border border-[#DEE3DA]">
                                 #{task.batch_number}
                               </span>
                             )}
                           </TableCell>
 
-                          <TableCell className="text-[#4B5563] tabular-nums font-medium px-2.5 whitespace-nowrap">
+                          <TableCell className="text-[#515B52] tabular-nums font-medium px-2.5 whitespace-nowrap">
                             {isShortfall ? '—' : task.expiry_date}
                           </TableCell>
 
@@ -420,7 +420,7 @@ export const FEFOPage: React.FC = () => {
                           </TableCell>
 
                           <TableCell numeric className="px-3 whitespace-nowrap">
-                            <div className={`font-semibold tabular-nums ${task.batch_number === 'SHORTFALL' ? 'text-red-700' : 'text-[#111827]'}`}>
+                            <div className={`font-semibold tabular-nums ${task.batch_number === 'SHORTFALL' ? 'text-red-700' : 'text-[#17201B]'}`}>
                               {Math.round(((task.pick_quantity ?? task.quantity) + Number.EPSILON) * 100) / 100} {task.unit}
                             </div>
                             {task.batch_number === 'SHORTFALL' ? (
@@ -431,7 +431,7 @@ export const FEFOPage: React.FC = () => {
                           </TableCell>
 
                           <TableCell className="px-3">
-                            <span className="text-xs text-[#5B6472] capitalize">
+                            <span className="text-xs text-[#515B52] capitalize">
                               {task.used_for_meals}
                             </span>
                           </TableCell>

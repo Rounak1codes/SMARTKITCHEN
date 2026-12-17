@@ -30,8 +30,8 @@ export const ExpiryPage: React.FC = () => {
   useEffect(() => {
     fetchBoard();
     const handleRefresh = () => fetchBoard();
-    window.addEventListener('kitcheniq-refresh', handleRefresh);
-    return () => window.removeEventListener('kitcheniq-refresh', handleRefresh);
+    window.addEventListener('forkcast:refresh', handleRefresh);
+    return () => window.removeEventListener('forkcast:refresh', handleRefresh);
   }, []);
 
   const handleAction = (batch: any, actionType: string) => {
@@ -47,7 +47,7 @@ export const ExpiryPage: React.FC = () => {
 
   if (loading || !boardData) {
     return (
-      <div className="py-24 text-center text-xs text-neutral-400 font-medium">
+      <div className="py-24 text-center text-xs text-tray-500 font-medium">
         Loading batch expiry surveillance board...
       </div>
     );
@@ -84,8 +84,8 @@ export const ExpiryPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="Expiry Risk Kanban"
-        description="Surveillance board tracking stock batches approaching spoilage thresholds to prioritize consumption or rescue"
+        title="Expiry board"
+        description="Batches grouped by how soon they expire, so the oldest get used or rescued first."
         primaryAction={
           <Button
             variant="primary"
@@ -143,7 +143,7 @@ export const ExpiryPage: React.FC = () => {
             {/* Column Cards Container */}
             <div className="p-3 space-y-3 min-h-[380px]">
               {col.batches.length === 0 ? (
-                <div className="py-16 text-center text-xs text-neutral-400 font-medium">
+                <div className="py-16 text-center text-xs text-tray-500 font-medium">
                   No batches in this expiry window
                 </div>
               ) : (
@@ -185,7 +185,7 @@ export const ExpiryPage: React.FC = () => {
 
                     <div className="flex items-center justify-between text-xs text-neutral-500 pt-0.5">
                       <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+                        <MapPin className="w-3.5 h-3.5 text-tray-500" />
                         <span>{b.storage_location || 'General Store'}</span>
                       </span>
                       <span>Expires: {b.expiry_date}</span>

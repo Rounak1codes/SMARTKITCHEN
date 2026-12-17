@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="color-scheme" content="light" />
-  <meta name="theme-color" content="#7c4d2e" />
+  <meta name="theme-color" content="#1F5A40" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -12,12 +12,13 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KitchenIQ</title>
+  <title>Forkcast</title>
   <meta name="description"
-    content="AI-powered inventory management, FEFO issuing engine, demand forecasting, and automated reorders for institutional kitchens." />
-  <meta property="og:title" content="KitchenIQ — Smart Kitchen Inventory &amp; FEFO Dispatch" />
+    content="Forkcast tracks every delivery as a batch, tells staff which batch to use first, forecasts demand and suggests what to order for institutional kitchens." />
+  <meta property="og:site_name" content="Forkcast" />
+  <meta property="og:title" content="Forkcast: stock, expiry and demand forecasting for institutional kitchens" />
   <meta property="og:description"
-    content="AI-powered inventory management, FEFO issuing engine, demand forecasting, and automated reorders for institutional kitchens." />
+    content="Batch-level stock, first-expired-first-out pick lists, demand forecasts and reorder suggestions for hostel messes, canteens, cafeterias and hospital kitchens." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="/og-image.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -28,12 +29,12 @@
   <div id="root"></div>
 
   <script>
-    // Detect if user opened raw file:/// directly in browser instead of web server
+    // Opening index.html straight from disk cannot run the app; explain how to start it.
     if (window.location.protocol === 'file:') {
       window.addEventListener('DOMContentLoaded', function () {
         var root = document.getElementById('root');
         if (root) {
-          root.innerHTML = '<div style="font-family: system-ui, -apple-system, sans-serif; max-width: 580px; margin: 60px auto; padding: 32px; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center;"><div style="display:inline-flex;margin-bottom:16px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110" width="48" height="48"><rect width="110" height="110" rx="26" fill="#7c4d2e"/><path d="M30 60H80V72Q80 84 68 84H42Q30 84 30 72Z" fill="#fbf3e8"/><rect x="27" y="54" width="56" height="8" rx="4" fill="#fbf3e8"/><rect x="19" y="62" width="9" height="5" rx="2.5" fill="#fbf3e8"/><rect x="82" y="62" width="9" height="5" rx="2.5" fill="#fbf3e8"/><path d="M43 46Q39 40 43 34Q47 28 43 22M55 46Q51 40 55 34Q59 28 55 22M67 46Q63 40 67 34Q71 28 67 22" fill="none" stroke="#f5af65" stroke-width="4" stroke-linecap="round"/></svg></div><h2 style="color: #111827; font-size: 20px; font-weight: 700; margin: 0 0 8px 0;">KitchenIQ Development Server Required</h2><p style="color: #4b5563; font-size: 13px; line-height: 1.5; margin: 0 0 20px 0;">Modern React and Vite applications cannot be run by opening <code>index.html</code> directly as a local file because TypeScript and ES modules require an active HTTP server.</p><div style="background: #f9fafb; border: 1px solid #e5e7eb; padding: 16px; border-radius: 8px; font-size: 13px; color: #1f2937; text-align: left; line-height: 1.6;"><strong style="display: block; margin-bottom: 8px; color: #111827;">To launch KitchenIQ correctly:</strong>1. Open your project folder in File Explorer<br>2. Double-click <strong>scripts\\launch.bat</strong> (or run <code>.\\scripts\\launch.bat</code> in VS Code terminal)<br>3. Visit <strong><a href=\"http://localhost:5173\" style=\"color: #5C3A28;\">http://localhost:5173</a></strong> in your browser</div></div>';
+          root.innerHTML = '<div style="font-family: system-ui, sans-serif; max-width: 560px; margin: 64px auto; padding: 32px; background: #FBFCF9; border: 1px solid #DEE3DA; border-radius: 14px; color: #17201B;"><img src="favicon.svg" width="44" height="44" alt="" style="margin-bottom: 16px;"><h2 style="font-size: 20px; margin: 0 0 8px;">Forkcast needs its development server</h2><p style="color: #515B52; font-size: 14px; line-height: 1.55; margin: 0 0 16px;">This page cannot run when opened as a file. Start the app with <strong>scripts\\launch.bat</strong> and then open <a href="http://localhost:5173" style="color: #1F5A40;">http://localhost:5173</a>.</p></div>';
         }
       });
     }

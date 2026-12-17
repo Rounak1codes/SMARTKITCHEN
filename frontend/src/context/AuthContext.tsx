@@ -94,8 +94,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setSessionExpiredNotice('Your session expired. Please sign in again.');
     };
-    window.addEventListener('kitcheniq:session_expired', handleExpired);
-    return () => window.removeEventListener('kitcheniq:session_expired', handleExpired);
+    window.addEventListener('forkcast:session_expired', handleExpired);
+    return () => window.removeEventListener('forkcast:session_expired', handleExpired);
   }, []);
 
   const login = async (email: string, password: string, rememberMe: boolean = false): Promise<UserProfile> => {

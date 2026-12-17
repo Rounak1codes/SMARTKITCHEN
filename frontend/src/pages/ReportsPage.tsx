@@ -49,8 +49,8 @@ export const ReportsPage: React.FC = () => {
     <div className="space-y-6">
       {/* Page Header */}
       <PageHeader
-        title="Reports & Data Export"
-        description="Download institutional dining audits in CSV or launch printable records for physical compliance filing"
+        title="Reports"
+        description="Download CSVs or print records for audits and filing."
       />
 
       {/* Reports Grid */}

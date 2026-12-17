@@ -25,25 +25,25 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
   return (
     <div className={`space-y-1.5 ${containerClassName || 'w-full'}`}>
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-medium text-[#374151]">
+        <label htmlFor={inputId} className="block text-xs font-medium text-[#3C453E]">
           {label}
         </label>
       )}
       <div className="relative flex items-center">
         {icon && (
-          <div className="absolute left-3 flex items-center pointer-events-none text-[#9CA3AF]">
+          <div className="absolute left-3 flex items-center pointer-events-none text-tray-500">
             {icon}
           </div>
         )}
         <input
           id={inputId}
           ref={ref}
-          className={`w-full h-9 rounded-md border text-xs bg-white text-[#111827] placeholder-[#9CA3AF] transition-all focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 disabled:opacity-50 disabled:bg-[#F9FAFB] ${
+          className={`w-full h-9 rounded-md border text-xs bg-white text-[#17201B] placeholder-[#8F9A8D] transition-all focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 disabled:opacity-50 disabled:bg-[#F6F8F4] ${
             icon ? 'pl-9' : 'pl-3'
           } ${actionRight ? 'pr-9' : 'pr-3'} ${
             error
               ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20'
-              : 'border-[#E5E7EB] hover:border-[#D1D5DB]'
+              : 'border-[#DEE3DA] hover:border-[#C4CCC1]'
           } ${className}`}
           {...props}
         />
@@ -56,7 +56,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(({
       {error ? (
         <p className="text-[12px] text-red-600 font-medium">{error}</p>
       ) : hint ? (
-        <p className="text-[12px] text-[#6B7280]">{hint}</p>
+        <p className="text-[12px] text-[#5F6A60]">{hint}</p>
       ) : null}
     </div>
   );

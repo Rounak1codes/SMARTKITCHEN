@@ -22,8 +22,8 @@ services:
       dockerfile: Dockerfile
     container_name: kitcheniq-app
     labels:
-      org.opencontainers.image.title: "KitchenIQ"
-      org.opencontainers.image.description: "Smart Kitchen Inventory & FEFO Dispatch"
+      org.opencontainers.image.title: "Forkcast"
+      org.opencontainers.image.description: "Stock, expiry and demand forecasting for institutional kitchens"
       org.opencontainers.image.icon: "/brand/icon-512.png"
     depends_on:
       db:

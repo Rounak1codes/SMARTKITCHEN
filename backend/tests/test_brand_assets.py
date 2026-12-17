@@ -19,7 +19,9 @@ def test_brand_assets_and_docs_routes():
 
         svg_res = client.get("/favicon.svg")
         assert svg_res.status_code == 200
-        assert 'fill="#7c4d2e"' in svg_res.text
+        # Forkcast mark: forest tile with a coral "use first" tine
+        assert 'fill="#1F5A40"' in svg_res.text
+        assert 'fill="#F16C4B"' in svg_res.text
         assert "kiq-brand-grad" not in svg_res.text
 
 

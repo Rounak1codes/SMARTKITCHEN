@@ -1,28 +1,49 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
-import { 
-  ArrowDownRight, Plus, ArrowUpRight, Sunrise, Sun, Sunset, Moon, CalendarDays,
-  Package, IndianRupee, AlertTriangle, Clock, Trash2, TrendingUp
-} from 'lucide-react';
-import { 
-  ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
-  CartesianGrid, Tooltip 
-} from 'recharts';
+import { ArrowDownRight, ArrowUpRight, Plus, RefreshCw } from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { 
-  PageHeader, Card, CardHeader, CardTitle, CardDescription, 
-  CardContent, StatCard, Badge, Button, SegmentedControl, 
-  StatusDot, IngredientIcon 
-} from '../components/ui';
+import { useCountUp } from '../hooks/useCountUp';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, SegmentedControl, StatusDot, IngredientIcon } from '../components/ui';
+import { StoreTray, batchTone } from '../components/dashboard/StoreTray';
 
-// Utility for Indian currency formatting
 const formatINR = (val: number): string => {
   if (!val && val !== 0) return '₹0';
-  if (val >= 100000) {
-    return `₹${(val / 100000).toFixed(2)}L`;
-  }
+  if (val >= 100000) return `₹${(val / 100000).toFixed(2)}L`;
   return `₹${Math.round(val).toLocaleString('en-IN')}`;
+};
+
+// Entrance motion plays once per visit, not on every return to the dashboard.
+let dashboardHasAnimated = false;
+
+const Kpi: React.FC<{ label: string; value: string | number; hint: string; tone?: 'warning' | 'critical' | 'healthy'; to?: string }> = ({
+  label,
+  value,
+  hint,
+  tone,
+  to,
+}) => {
+  const shown = useCountUp(value, 700);
+  const body = (
+    <>
+      <dt className="text-[13px] font-medium text-tray-600 flex items-center gap-2">
+        {tone && <StatusDot status={tone} />}
+        {label}
+      </dt>
+      <dd className="mt-1 flex items-baseline justify-between gap-3">
+        <span className="font-display text-[28px] leading-none font-semibold tracking-[-0.03em] text-tray-900 tabular-nums">{shown}</span>
+        <span className="text-xs text-tray-500 text-right">{hint}</span>
+      </dd>
+    </>
+  );
+  return to ? (
+    <Link to={to} className="block px-5 py-4 transition-colors duration-micro hover:bg-forest-50/60 focus-visible:bg-forest-50/60">
+      {body}
+    </Link>
+  ) : (
+    <div className="px-5 py-4">{body}</div>
+  );
 };
 
 export const DashboardPage: React.FC = () => {
@@ -30,79 +51,62 @@ export const DashboardPage: React.FC = () => {
   const { triggerQuickAction } = useOutletContext<{ triggerQuickAction: (action: string) => void }>();
   const [data, setData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
-  const [consumptionRange, setConsumptionRange] = useState<'7d' | '14d' | '30d'>('7d');
+  const [loadError, setLoadError] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [consumptionRange, setConsumptionRange] = useState<'7d' | '14d' | '30d'>('14d');
   const [selectedExpiryDay, setSelectedExpiryDay] = useState<string | null>(null);
-  const [lastUpdatedTime, setLastUpdatedTime] = useState<string>('just now');
-  const [currentDate, setCurrentDate] = useState(() => new Date());
+  const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [animate] = useState(() => !dashboardHasAnimated);
 
-  // Dynamically update time every 10 seconds so the greeting and icon stay current
+  const prefersReducedMotion =
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentDate(new Date());
-    }, 10000);
-    return () => clearInterval(timer);
+    document.title = 'Dashboard · Forkcast';
+    return () => {
+      dashboardHasAnimated = true;
+    };
   }, []);
 
-  // Check prefers-reduced-motion
-  const prefersReducedMotion = typeof window !== 'undefined' && 
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   const fetchOverview = async () => {
+    setRefreshing(true);
     try {
       const res = await apiFetch<any>('/dashboard/overview');
       setData(res);
-      const now = new Date();
-      const timeFormatted = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
-      setLastUpdatedTime(`today at ${timeFormatted}`);
+      setLoadError(false);
+      setLastUpdated(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
     } catch (e) {
       console.error(e);
+      setLoadError(true);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
   useEffect(() => {
     fetchOverview();
     const handleRefresh = () => fetchOverview();
-    window.addEventListener('kitcheniq-refresh', handleRefresh);
-    return () => window.removeEventListener('kitcheniq-refresh', handleRefresh);
+    window.addEventListener('forkcast:refresh', handleRefresh);
+    return () => window.removeEventListener('forkcast:refresh', handleRefresh);
   }, []);
 
-  // Process category data into top 4 + Other
   const categoryBreakdown = useMemo(() => {
     if (!data?.charts?.stock_by_category) return [];
     const items = [...data.charts.stock_by_category].sort((a: any, b: any) => b.value - a.value);
     const totalVal = items.reduce((acc: number, cur: any) => acc + (cur.value || 0), 0) || 1;
-
-    if (items.length <= 5) {
-      return items.map((it: any) => ({
-        name: it.category,
-        value: it.value,
-        percentage: Math.round((it.value / totalVal) * 100),
-      }));
-    }
-
-    const top4 = items.slice(0, 4);
-    const otherVal = items.slice(4).reduce((acc: number, cur: any) => acc + (cur.value || 0), 0);
-
-    const result = top4.map((it: any) => ({
+    const top = items.slice(0, items.length <= 6 ? 6 : 5).map((it: any) => ({
       name: it.category,
       value: it.value,
       percentage: Math.round((it.value / totalVal) * 100),
     }));
-
-    if (otherVal > 0) {
-      result.push({
-        name: 'Other Categories',
-        value: otherVal,
-        percentage: Math.round((otherVal / totalVal) * 100),
-      });
+    if (items.length > 6) {
+      const otherVal = items.slice(5).reduce((acc: number, cur: any) => acc + (cur.value || 0), 0);
+      if (otherVal > 0) top.push({ name: 'Other', value: otherVal, percentage: Math.round((otherVal / totalVal) * 100) });
     }
-
-    return result;
+    return top;
   }, [data]);
 
-  // Filter consumption trend based on period selector
   const filteredConsumption = useMemo(() => {
     if (!data?.charts?.consumption_trend) return [];
     const trend = data.charts.consumption_trend;
@@ -111,321 +115,172 @@ export const DashboardPage: React.FC = () => {
     return trend;
   }, [data, consumptionRange]);
 
-  // Filter FEFO pick queue based on selected heatmap day
   const displayedFefoPicks = useMemo(() => {
     if (!data?.fefo_picks_preview) return [];
     if (!selectedExpiryDay) return data.fefo_picks_preview.slice(0, 6);
     return data.fefo_picks_preview.filter((p: any) => p.expiry_date === selectedExpiryDay);
   }, [data, selectedExpiryDay]);
 
-  // User first-name greeting extraction
-  const userFirstName = useMemo(() => {
-    if (!user?.name) return '';
-    const trimmed = user.name.trim();
-    const lower = trimmed.toLowerCase();
-    const roleIdentifiers = ['system administrator', 'administrator', 'admin', 'kitchen manager', 'manager', 'store operator', 'operator', 'staff', 'user', 'chef'];
-    if (roleIdentifiers.some(r => lower === r || lower.startsWith('admin') || lower.startsWith('staff'))) {
-      return '';
-    }
-    return trimmed.split(/\s+/)[0];
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours();
+    const base = hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : hour < 22 ? 'Good evening' : 'Working late';
+    const raw = (user?.name || '').trim();
+    const lower = raw.toLowerCase();
+    const isRoleName = /^(system )?admin|administrator|manager|operator|staff|user$/.test(lower);
+    const first = raw && !isRoleName ? raw.split(/\s+/)[0] : '';
+    return first ? `${base}, ${first}` : base;
   }, [user?.name]);
 
-  // Compute time icon and briefing state tile styling dynamically according to current time
-  const briefingStatus = useMemo(() => {
-    const hour = currentDate.getHours();
-    
-    let timeGreeting = 'Good morning';
-    let TimeIcon = Sunrise;
-    let timeLabel = 'Morning shift (05:00 - 11:59)';
-
-    if (hour >= 5 && hour < 12) {
-      TimeIcon = Sunrise;
-      timeLabel = 'Morning shift (05:00 - 11:59)';
-      timeGreeting = userFirstName ? `Good morning, ${userFirstName}` : 'Good morning';
-    } else if (hour >= 12 && hour < 17) {
-      TimeIcon = Sun;
-      timeLabel = 'Afternoon shift (12:00 - 16:59)';
-      timeGreeting = userFirstName ? `Good afternoon, ${userFirstName}` : 'Good afternoon';
-    } else if (hour >= 17 && hour < 22) {
-      TimeIcon = Sunset;
-      timeLabel = 'Evening shift (17:00 - 21:59)';
-      timeGreeting = userFirstName ? `Good evening, ${userFirstName}` : 'Good evening';
-    } else {
-      TimeIcon = Moon;
-      timeLabel = 'Late night shift (22:00 - 04:59)';
-      timeGreeting = userFirstName ? `Working late, ${userFirstName}?` : 'Working late?';
-    }
-
-    const tb = data?.today_briefing;
-
-    if (!tb) {
-      return {
-        TimeIcon,
-        timeGreeting,
-        timeLabel,
-        tileClass: 'bg-emerald-500/10 border-emerald-500/25 shadow-[0_2px_8px_rgba(16,185,129,0.15)] text-[#15803D]',
-        ariaLabel: `All clear (${timeLabel})`,
-      };
-    }
-
-    const isExpired = tb.has_expired || (tb.expired_count && tb.expired_count > 0);
-    const isWarning = tb.critical_count > 0 || tb.severity === 'warning' || tb.severity === 'critical';
-
-    if (isExpired) {
-      return {
-        TimeIcon,
-        timeGreeting,
-        timeLabel,
-        tileClass: 'bg-rose-500/12 border-rose-500/30 shadow-[0_2px_10px_rgba(239,68,68,0.2)] text-[#B91C1C]',
-        ariaLabel: `Critical - expired batches detected (${timeLabel})`,
-      };
-    }
-
-    if (isWarning) {
-      return {
-        TimeIcon,
-        timeGreeting,
-        timeLabel,
-        tileClass: 'bg-amber-500/12 border-amber-500/30 shadow-[0_2px_10px_rgba(245,158,11,0.2)] text-[#B45309]',
-        ariaLabel: `Action needed - batches expiring within warning window (${timeLabel})`,
-      };
-    }
-
-    return {
-      TimeIcon,
-      timeGreeting,
-      timeLabel,
-      tileClass: 'bg-emerald-500/10 border-emerald-500/25 shadow-[0_2px_8px_rgba(16,185,129,0.15)] text-[#15803D]',
-      ariaLabel: `All clear (${timeLabel})`,
-    };
-  }, [data?.today_briefing, currentDate]);
-
-  if (loading || !data) {
+  if (loading) {
     return (
-      <div className="space-y-7">
-        <PageHeader 
-          title="Dashboard" 
-          description="Operational inventory telemetry, FEFO dispatch queue, and stock safety"
-        />
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 rounded-xl bg-white/60 border border-neutral-200/80 shadow-xs animate-pulse" />
-          ))}
+      <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
+        <div className="space-y-3">
+          <div className="fc-skeleton h-9 w-72" />
+          <div className="fc-skeleton h-4 w-[28rem] max-w-full" />
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 h-80 rounded-xl bg-white/60 border border-neutral-200/80 shadow-xs animate-pulse" />
-          <div className="h-80 rounded-xl bg-white/60 border border-neutral-200/80 shadow-xs animate-pulse" />
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-6">
+          <div className="fc-skeleton h-[340px] rounded-2xl" />
+          <div className="fc-skeleton h-[340px] rounded-2xl" />
         </div>
+        <div className="fc-skeleton h-44 rounded-2xl" />
       </div>
     );
   }
 
-  const { kpis, alerts_feed, charts, today_briefing } = data;
-  const expiryTimeline = charts?.expiry_timeline || [];
-  const categoryColors = ['#0D9488', '#2563EB', '#D97706', '#E11D48', '#7C3AED', '#64748B'];
+  if (loadError || !data) {
+    return (
+      <div className="glass-card p-10 text-center max-w-lg mx-auto mt-10">
+        <p className="font-display text-xl font-semibold text-tray-900">The dashboard didn’t load</p>
+        <p className="mt-2 text-sm text-tray-600">Check that the Forkcast server is running, then try again.</p>
+        <button type="button" className="btn-primary mt-5" onClick={fetchOverview}>
+          <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const { kpis, alerts_feed, charts, today_briefing, fefo_picks_preview } = data;
+  const expiryTimeline: any[] = charts?.expiry_timeline || [];
+  const maxRisk = Math.max(1, ...expiryTimeline.map((d) => d.risk_value || 0));
+  const categoryColors = ['#1F5A40', '#2F7352', '#579272', '#86B398', '#C98912', '#8F9A8D'];
+  const todayLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <div className="space-y-7">
-      {/* Compact B2B Page Header with Live Status Line */}
-      <PageHeader
-        title="Dashboard"
-        description={`Main kitchen & central store • Last updated ${lastUpdatedTime}`}
-        badge={
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/75 text-[#5F544D] border border-[#5F544D]/30 shadow-xs tabular-nums">
-            480 diners
-          </span>
-        }
-        primaryAction={
-          <Button
-            variant="primary"
-            size="md"
-            icon={<Plus className="w-4 h-4" />}
-            onClick={() => triggerQuickAction('receive_stock')}
-          >
-            Receive stock
-          </Button>
-        }
-        secondaryActions={
-          <Button
-            variant="secondary"
-            size="md"
-            icon={<ArrowDownRight className="w-4 h-4" />}
-            onClick={() => triggerQuickAction('fefo_issue')}
-          >
-            Issue stock
-          </Button>
-        }
-      />
-
-      {/* Today's Operational Briefing Card (Warm Tinted Glass) */}
-      {today_briefing && (
-        <div className="relative overflow-hidden p-5 rounded-2xl border border-[#C26432]/25 bg-[rgba(255,190,150,0.14)] backdrop-blur-[18px] saturate-[140%] shadow-[0_8px_24px_rgba(194,100,50,0.08)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          {/* Fine line grid in right corner fading left */}
-          <div 
-            className="absolute right-0 top-0 bottom-0 w-80 pointer-events-none opacity-25 bg-[linear-gradient(to_right,rgba(194,100,50,0.2)_1px,transparent_1px),linear-gradient(to_bottom,rgba(194,100,50,0.2)_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(to_left,black_20%,transparent_90%)]" 
-          />
-          {/* Subtle pot & steam watermark from master logo at 5% opacity partly cropped */}
-          <svg
-            aria-hidden="true"
-            className="absolute -right-6 -bottom-10 w-44 h-44 pointer-events-none opacity-[0.05] text-[#7c4d2e]"
-            viewBox="0 0 110 110"
-            fill="currentColor"
-          >
-            <path d="M30 60H80V72Q80 84 68 84H42Q30 84 30 72Z" />
-            <rect x="27" y="54" width="56" height="8" rx="4" />
-            <rect x="19" y="62" width="9" height="5" rx="2.5" />
-            <rect x="82" y="62" width="9" height="5" rx="2.5" />
-            <path d="M43 46Q39 40 43 34Q47 28 43 22M55 46Q51 40 55 34Q59 28 55 22M67 46Q63 40 67 34Q71 28 67 22"
-              fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
-          </svg>
-
-          <div className="flex items-start sm:items-center gap-3.5 min-w-0 relative z-10">
-            {/* 40px frosted tile with 12px radius, tinted by state with Lucide time icon (20px, stroke width 1.75) */}
-            <div 
-              className={`w-10 h-10 rounded-xl ${briefingStatus.tileClass} flex items-center justify-center flex-shrink-0 mt-0.5 sm:mt-0 backdrop-blur-[8px] border transition-all duration-300`}
-              role="img"
-              aria-label={briefingStatus.ariaLabel}
-              title={briefingStatus.timeLabel}
-            >
-              <briefingStatus.TimeIcon className="w-5 h-5 stroke-[1.75] transition-transform duration-300" />
-            </div>
-            <div className="space-y-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-[15px] font-semibold text-[#1F1A17] tracking-tight">
-                  {briefingStatus.timeGreeting}
-                </span>
-                {today_briefing.critical_count > 0 && (
-                  <Badge status="critical">
-                    <span className="tabular-nums">{today_briefing.critical_count}</span> batches critical
-                  </Badge>
-                )}
-              </div>
-              <p className="text-xs text-[#5F544D] leading-relaxed font-normal">
-                {today_briefing.sentence}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0 self-end sm:self-auto relative z-10">
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<ArrowDownRight className="w-3.5 h-3.5" />}
-              onClick={() => triggerQuickAction('fefo_issue')}
-            >
-              {today_briefing.action_label || 'Issue 54 kg Paneer'}
-            </Button>
-          </div>
+    <div className="space-y-6">
+      {/* Greeting and briefing */}
+      <header className={`flex flex-col lg:flex-row lg:items-end justify-between gap-5 ${animate ? 'card-entrance' : ''}`}>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-tray-500">{todayLabel}</p>
+          <h1 className="mt-1 font-display text-[32px] sm:text-[38px] leading-[1.05] font-bold tracking-[-0.035em] text-tray-900">
+            {greeting}
+          </h1>
+          {today_briefing?.sentence && (
+            <p className="mt-2.5 max-w-[68ch] text-[15px] leading-relaxed text-tray-600">{today_briefing.sentence}</p>
+          )}
         </div>
-      )}
+        <div className="flex items-center gap-2.5 flex-shrink-0">
+          <button type="button" className="btn-secondary" onClick={() => triggerQuickAction('fefo_issue')}>
+            <ArrowDownRight className="w-4 h-4" aria-hidden="true" />
+            Issue stock
+          </button>
+          <button type="button" className="btn-primary" onClick={() => triggerQuickAction('receive_stock')}>
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Receive stock
+          </button>
+        </div>
+      </header>
 
-      {/* 6-Stat KPI Strip (Frosted Glass with corner glows and sparklines) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-        <StatCard
-          label="Active catalog"
-          value={kpis.total_items}
-          secondaryText="Tracked store items"
-          ghostIcon={<Package className="w-14 h-14" strokeWidth={1.5} />}
-        />
-        <StatCard
-          label="Stock valuation"
-          value={formatINR(kpis.stock_value_inr)}
-          secondaryText="Usable batch stock"
-          ghostIcon={<IndianRupee className="w-14 h-14" strokeWidth={1.5} />}
-        />
-        <StatCard
-          label="Low stock items"
-          value={kpis.low_stock_items}
-          unit="items"
-          statusDot={kpis.low_stock_items > 0 ? 'warning' : 'healthy'}
-          secondaryText="Below safety buffer"
-          ghostIcon={<AlertTriangle className="w-14 h-14" strokeWidth={1.5} />}
-        />
-        <StatCard
-          label="Expiring in 7 days"
-          value={kpis.expiring_in_7_days}
-          unit="batches"
-          statusDot={kpis.expiring_in_7_days > 0 ? 'critical' : 'healthy'}
-          secondaryText="FEFO priority queue"
-          ghostIcon={<Clock className="w-14 h-14" strokeWidth={1.5} />}
-        />
-        <StatCard
-          label="Monthly wastage"
-          value={formatINR(kpis.wastage_cost_month_inr)}
-          delta={{ value: '12%', trend: 'down', invertColor: true }}
-          secondaryText="30-day logged wastage"
-          ghostIcon={<Trash2 className="w-14 h-14" strokeWidth={1.5} />}
-        />
-        <StatCard
-          label="Forecast accuracy"
-          value={`${kpis.forecast_accuracy_pct}%`}
-          delta={{ value: kpis.forecast_delta_pct || '+1.8%', trend: 'up' }}
-          secondaryText="7-day forecast vs actual"
-          ghostIcon={<TrendingUp className="w-14 h-14" strokeWidth={1.5} />}
-        />
+      {/* Store-room tray + numbers */}
+      <div className={`grid xl:grid-cols-[minmax(0,1fr)_300px] gap-6 ${animate ? 'fc-stagger' : ''}`}>
+        <Card className="overflow-hidden">
+          <CardHeader>
+            <div>
+              <CardTitle>Store room, next 14 days</CardTitle>
+              <CardDescription className="mt-0.5">Every batch due to expire soon, in the order to use it.</CardDescription>
+            </div>
+            <span className="text-xs text-tray-500 tabular-nums whitespace-nowrap">
+              {fefo_picks_preview?.length || 0} batch{fefo_picks_preview?.length === 1 ? '' : 'es'}
+            </span>
+          </CardHeader>
+          <StoreTray batches={fefo_picks_preview || []} onIssue={() => triggerQuickAction('fefo_issue')} animate={animate && !prefersReducedMotion} />
+        </Card>
+
+        <Card className="overflow-hidden">
+          <dl className="divide-y divide-tray-200">
+            <Kpi label="Stock value" value={formatINR(kpis.stock_value_inr)} hint="usable batches" to="/app/inventory" />
+            <Kpi
+              label="Low stock"
+              value={kpis.low_stock_items}
+              hint="at or below reorder level"
+              tone={kpis.low_stock_items > 0 ? 'warning' : 'healthy'}
+              to="/app/reorders"
+            />
+            <Kpi
+              label="Expiring in 7 days"
+              value={kpis.expiring_in_7_days}
+              hint="batches"
+              tone={kpis.expiring_in_7_days > 0 ? 'critical' : 'healthy'}
+              to="/app/expiry"
+            />
+            <Kpi label="Wastage, 30 days" value={formatINR(kpis.wastage_cost_month_inr)} hint="written off" to="/app/wastage" />
+            <Kpi
+              label="Items forecast"
+              value={kpis.items_forecast ?? 0}
+              hint={`of ${kpis.total_items} active items`}
+              to="/app/forecasts"
+            />
+          </dl>
+        </Card>
       </div>
 
-      {/* 14-Day Expiry Heatmap & Interactive Timeline */}
+      {/* Expiry timeline */}
       <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2.5">
-              <CalendarDays className="w-4 h-4 text-[#6E625A]" />
-              <div>
-                <CardTitle>14-day batch expiry timeline</CardTitle>
-                <CardDescription className="text-xs mt-0.5 text-[#6E625A]">
-                  Projected batch expiry dates and values at risk. Click any day to filter the pick queue below.
-                </CardDescription>
-              </div>
-            </div>
-            {selectedExpiryDay && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setSelectedExpiryDay(null)}
-                className="text-xs text-[#5F544D] hover:text-[#1F1A17]"
-              >
-                Clear filter
-              </Button>
-            )}
+        <CardHeader>
+          <div>
+            <CardTitle>Value at risk by expiry day</CardTitle>
+            <CardDescription className="mt-0.5">Pick a day to see its batches in the pick list below.</CardDescription>
           </div>
+          {selectedExpiryDay && (
+            <button type="button" className="btn-ghost h-8" onClick={() => setSelectedExpiryDay(null)}>
+              Clear day
+            </button>
+          )}
         </CardHeader>
-        <CardContent className="pt-1">
-          <div className="grid grid-cols-7 sm:grid-cols-14 gap-2">
-            {expiryTimeline.map((item: any, idx: number) => {
-              const count = item.batches_count || 0;
-              const isSelected = selectedExpiryDay === item.iso_date;
-
-              let tileClass = 'bg-white/10 text-[#6E625A] border border-[rgba(194,100,50,0.14)] hover:bg-white/30 backdrop-blur-[6px]';
-              if (count > 0 && count <= 2) {
-                tileClass = 'bg-white/70 text-[#1F1A17] border border-amber-400/40 shadow-[0_2px_10px_rgba(180,83,9,0.12)] hover:bg-white/85 backdrop-blur-[14px]';
-              } else if (count > 2 && count <= 5) {
-                tileClass = 'bg-white/75 text-[#1F1A17] border border-amber-500/50 shadow-[0_4px_14px_rgba(180,83,9,0.18)] hover:bg-white/90 backdrop-blur-[14px]';
-              } else if (count > 5) {
-                tileClass = 'bg-white/80 text-[#1F1A17] border border-rose-500/50 shadow-[0_6px_18px_rgba(185,28,28,0.20)] hover:bg-white/95 backdrop-blur-[14px]';
-              }
-
+        <CardContent className="pt-4">
+          <div className="grid grid-cols-7 sm:grid-cols-14 gap-1.5 sm:gap-2 items-end">
+            {expiryTimeline.map((d: any, idx: number) => {
+              const count = d.batches_count || 0;
+              const h = count ? Math.max(14, Math.round((d.risk_value / maxRisk) * 100)) : 0;
+              const t = batchTone(idx);
+              const isSel = selectedExpiryDay === d.iso_date;
               return (
                 <button
-                  key={idx}
-                  onClick={() => setSelectedExpiryDay(isSelected ? null : item.iso_date)}
-                  className={`p-2 rounded-xl border text-center transition-all cursor-pointer flex flex-col justify-between items-center min-h-[72px] ${tileClass} ${
-                    isSelected ? 'ring-2 ring-[#5C3A28] border-[#5C3A28] shadow-[0_0_14px_rgba(92,58,40,0.28)]' : ''
+                  key={d.iso_date}
+                  type="button"
+                  onClick={() => setSelectedExpiryDay(isSel ? null : d.iso_date)}
+                  disabled={count === 0}
+                  aria-pressed={isSel}
+                  aria-label={`${d.date}: ${count} batches, ${formatINR(d.risk_value || 0)} at risk`}
+                  className={`group flex flex-col items-center gap-1.5 rounded-lg px-0.5 pt-1 pb-1.5 transition-colors duration-micro disabled:cursor-default ${
+                    isSel ? 'bg-forest-50 ring-1 ring-forest-300' : 'enabled:hover:bg-tray-100'
                   }`}
-                  title={`${item.date}: ${count} batches expiring, ₹${Math.round(item.risk_value || 0).toLocaleString('en-IN')} risk`}
                 >
-                  <span className="text-[11px] text-[#6E625A] uppercase tracking-wider font-medium">
-                    {item.day_name || item.date?.slice(0, 3)}
+                  <span className="text-[11px] font-semibold tabular-nums text-tray-700 h-4">{count ? formatINR(d.risk_value) : ''}</span>
+                  <span className="relative w-full max-w-[44px] h-[88px] rounded-md bg-tray-100 overflow-hidden">
+                    {count > 0 && (
+                      <span
+                        className="absolute inset-x-0 bottom-0 rounded-md origin-bottom"
+                        style={{
+                          height: `${h}%`,
+                          background: t.fill,
+                          animation: animate && !prefersReducedMotion ? `fc-grow-y 640ms cubic-bezier(0.16,1,0.3,1) ${idx * 30}ms both` : undefined,
+                        }}
+                      />
+                    )}
                   </span>
-                  <span className="text-sm font-semibold tabular-nums text-[#1F1A17] my-0.5">
-                    {item.day_number || item.date?.slice(-2)}
-                  </span>
-                  {count > 0 ? (
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-white/90 border border-[rgba(194,100,50,0.20)] tabular-nums shadow-xs text-[#1F1A17] whitespace-nowrap">
-                      {count} {count === 1 ? 'batch' : 'batches'}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-[#6E625A] font-normal select-none">–</span>
-                  )}
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-tray-500">{d.day_name}</span>
+                  <span className="text-sm font-semibold tabular-nums text-tray-900 -mt-1">{d.day_number}</span>
                 </button>
               );
             })}
@@ -433,16 +288,15 @@ export const DashboardPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Row 2: Consumption Chart & Stock Distribution */}
+      {/* Consumption + categories */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Daily Kitchen Consumption Trend */}
-        <Card className="lg:col-span-2 flex flex-col justify-between">
-          <CardHeader>
+        <Card className="lg:col-span-2 flex flex-col">
+          <CardHeader className="flex-wrap">
             <div>
-              <CardTitle>Daily consumption trend</CardTitle>
-              <CardDescription className="text-xs mt-0.5 text-[#6E625A]">Daily inventory cost (INR) consumed across dining sessions</CardDescription>
+              <CardTitle>Daily consumption</CardTitle>
+              <CardDescription className="mt-0.5">Cost of stock issued to the kitchen each day</CardDescription>
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <SegmentedControl
                 size="sm"
                 options={[
@@ -453,111 +307,86 @@ export const DashboardPage: React.FC = () => {
                 value={consumptionRange}
                 onChange={(v) => setConsumptionRange(v as '7d' | '14d' | '30d')}
               />
-              <Link to="/app/consumption">
-                <Button variant="ghost" size="sm" icon={<ArrowUpRight className="w-3.5 h-3.5" />}>
-                  View ledger
-                </Button>
+              <Link to="/app/consumption" className="btn-ghost h-8 px-2.5">
+                Ledger
+                <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 flex flex-col justify-end pt-2">
-            <div className="h-[260px] min-h-[260px] w-full">
-              <ResponsiveContainer width="100%" height={260}>
-                <AreaChart data={filteredConsumption} margin={{ top: 12, right: 12, left: -14, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="consumptionFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="rgba(168,122,94,0.22)" />
-                      <stop offset="100%" stopColor="rgba(168,122,94,0.0)" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(194,100,50,0.15)" strokeOpacity={0.06} />
-                  <XAxis 
-                    dataKey="date" 
-                    tick={{ fontSize: 11, fill: '#5F544D' }} 
-                    axisLine={{ stroke: 'rgba(194,100,50,0.25)' }}
-                    tickLine={false}
-                  />
-                  <YAxis 
-                    tick={{ fontSize: 11, fill: '#5F544D' }} 
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(val) => `₹${Math.round(val / 1000)}k`}
-                  />
-                  <Tooltip 
-                    contentStyle={{ 
-                      backgroundColor: 'rgba(255, 255, 255, 0.85)', 
-                      backdropFilter: 'blur(16px)',
-                      WebkitBackdropFilter: 'blur(16px)',
-                      borderRadius: '12px', 
-                      border: '1px solid #85553C', 
-                      color: '#1F1A17', 
-                      fontSize: '12px',
-                      padding: '8px 12px',
-                      boxShadow: '0 8px 24px rgba(92, 58, 40, 0.12), 0 1px 2px rgba(59, 34, 22, 0.05)',
-                    }}
-                    formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Consumption']}
-                  />
-                  <Area 
-                    isAnimationActive={!prefersReducedMotion}
-                    animationDuration={400}
-                    type="monotone" 
-                    dataKey="cost" 
-                    stroke="#5C3A28" 
-                    strokeWidth={2} 
-                    strokeLinecap="round"
-                    fillOpacity={1} 
-                    fill="url(#consumptionFill)"
-                    dot={(props: any) =>
-                      props.index === filteredConsumption.length - 1 ? (
-                        <g key="caramel-dot">
-                          <circle cx={props.cx} cy={props.cy} r={7} fill="rgba(201,163,140,0.40)" />
-                          <circle cx={props.cx} cy={props.cy} r={3.5} fill="#5C3A28" stroke="#FFFFFF" strokeWidth={1.5} />
-                        </g>
-                      ) : <g key={`dot-${props.index}`} />
-                    }
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+          <CardContent className="flex-1 pt-3">
+            {filteredConsumption.length === 0 ? (
+              <div className="h-[240px] grid place-items-center text-sm text-tray-500 text-center px-6">
+                No stock has been issued yet. Issues from the pick list show up here.
+              </div>
+            ) : (
+              <div className="h-[260px] w-full">
+                <ResponsiveContainer width="100%" height={260}>
+                  <AreaChart data={filteredConsumption} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="consumptionFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#2F7352" stopOpacity={0.22} />
+                        <stop offset="100%" stopColor="#2F7352" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} stroke="#DEE3DA" />
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#5F6A60' }} axisLine={false} tickLine={false} minTickGap={16} />
+                    <YAxis
+                      tick={{ fontSize: 12, fill: '#5F6A60' }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(val) => (val >= 1000 ? `₹${Math.round(val / 1000)}k` : `₹${val}`)}
+                    />
+                    <Tooltip
+                      cursor={{ stroke: '#86B398', strokeWidth: 1 }}
+                      contentStyle={{ background: '#FFFFFF', borderRadius: 10, border: '1px solid #DEE3DA', color: '#17201B', fontSize: 12, padding: '8px 12px' }}
+                      formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Issued']}
+                    />
+                    <Area
+                      isAnimationActive={!prefersReducedMotion}
+                      animationDuration={700}
+                      type="monotone"
+                      dataKey="cost"
+                      stroke="#1F5A40"
+                      strokeWidth={2.25}
+                      fill="url(#consumptionFill)"
+                      activeDot={{ r: 5, fill: '#DF4F2E', stroke: '#fff', strokeWidth: 2 }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        {/* Stock Valuation by Category (Ranked Horizontal Bar List) */}
-        <Card className="flex flex-col justify-between">
+        <Card className="flex flex-col">
           <CardHeader>
             <div>
               <CardTitle>Stock by category</CardTitle>
-              <CardDescription className="text-xs mt-0.5 text-[#6E625A]">Valuation spread across storage categories</CardDescription>
+              <CardDescription className="mt-0.5">Value of usable stock</CardDescription>
             </div>
-            <Link to="/app/inventory">
-              <Button variant="ghost" size="sm" icon={<ArrowUpRight className="w-3.5 h-3.5" />}>
-                View catalog
-              </Button>
+            <Link to="/app/inventory" className="btn-ghost h-8 px-2.5">
+              Inventory
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </CardHeader>
-          <CardContent className="space-y-4 pt-2 flex-1 flex flex-col justify-around">
+          <CardContent className="space-y-3.5 pt-4">
+            {categoryBreakdown.length === 0 && <p className="text-sm text-tray-500">No stock on hand yet.</p>}
             {categoryBreakdown.map((cat: any, idx: number) => (
-              <div key={cat.name} className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="capitalize font-medium text-[#1F1A17]">
-                    {cat.name}
+              <div key={cat.name}>
+                <div className="flex items-baseline justify-between text-[13px]">
+                  <span className="capitalize font-medium text-tray-800">{cat.name}</span>
+                  <span className="tabular-nums">
+                    <span className="font-semibold text-tray-900">{formatINR(cat.value)}</span>
+                    <span className="ml-2 text-tray-500 inline-block w-9 text-right">{cat.percentage}%</span>
                   </span>
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-semibold text-[#1F1A17] tabular-nums">
-                      {formatINR(cat.value)}
-                    </span>
-                    <span className="text-[#6E625A] text-xs tabular-nums w-8 text-right font-normal">
-                      {cat.percentage}%
-                    </span>
-                  </div>
                 </div>
-                {/* Clean proportion track with balanced category color */}
-                <div className="h-1.5 w-full bg-[rgba(194,100,50,0.12)] rounded-full overflow-hidden">
-                  <div 
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ 
+                <div className="mt-1.5 h-2 w-full bg-tray-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full origin-left"
+                    style={{
                       width: `${Math.min(cat.percentage, 100)}%`,
-                      backgroundColor: categoryColors[idx % categoryColors.length]
+                      backgroundColor: categoryColors[idx % categoryColors.length],
+                      animation: animate && !prefersReducedMotion ? `fc-grow-x 700ms cubic-bezier(0.16,1,0.3,1) ${150 + idx * 60}ms both` : undefined,
                     }}
                   />
                 </div>
@@ -567,123 +396,89 @@ export const DashboardPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* Row 3: Priority FEFO Pick Queue & Operational Alerts Feed */}
+      {/* Pick list + alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* FEFO Pick Queue */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <div className="flex items-center justify-between w-full">
-              <div>
-                <CardTitle>
-                  {selectedExpiryDay ? `FEFO queue: expiring ${selectedExpiryDay}` : "Today's FEFO pick queue"}
-                </CardTitle>
-                <CardDescription className="text-xs mt-0.5 text-[#6E625A]">
-                  {selectedExpiryDay 
-                    ? `Showing ${displayedFefoPicks.length} batch(es) due on selected calendar date`
-                    : "First-expired, first-out sequence prioritized for dining preparation"
-                  }
-                </CardDescription>
-              </div>
-              <div className="flex items-center gap-2">
-                {selectedExpiryDay && (
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={() => setSelectedExpiryDay(null)}
-                    className="text-xs"
-                  >
-                    Show all
-                  </Button>
-                )}
-                <Link to="/app/fefo">
-                  <Button variant="ghost" size="sm" icon={<ArrowUpRight className="w-3.5 h-3.5" />}>
-                    Open engine
-                  </Button>
-                </Link>
-              </div>
+            <div>
+              <CardTitle>{selectedExpiryDay ? `Batches expiring ${selectedExpiryDay}` : 'Pick list, oldest first'}</CardTitle>
+              <CardDescription className="mt-0.5">
+                {selectedExpiryDay
+                  ? `${displayedFefoPicks.length} batch${displayedFefoPicks.length === 1 ? '' : 'es'} due that day`
+                  : 'Issue these before newer stock of the same item'}
+              </CardDescription>
             </div>
+            <Link to="/app/fefo" className="btn-ghost h-8 px-2.5">
+              FEFO issuing
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
           </CardHeader>
-          <CardContent className="p-0">
-            {displayedFefoPicks.length === 0 ? (
-              <div className="py-12 text-center text-xs text-[#6E625A] font-medium">
-                No batches expiring on the selected day.
-              </div>
-            ) : (
-              <div className="divide-y divide-[rgba(194,100,50,0.10)]">
-                {displayedFefoPicks.map((pick: any, idx: number) => {
-                  const isUrgent = pick.days_left <= 3;
-                  return (
-                    <div key={idx} className="p-4 flex items-center justify-between hover:bg-white/50 transition-colors">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <IngredientIcon name={pick.item_name} category={pick.category} size="md" />
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="text-xs font-semibold text-[#1F1A17] truncate">
-                            {pick.item_name}
-                          </div>
-                          <div className="text-xs text-[#5F544D] flex items-center gap-2">
-                            <span className="font-mono px-1.5 py-0.2 rounded bg-white/75 text-[#5F544D] border border-[rgba(194,100,50,0.15)] tabular-nums">
-                              #{pick.batch_number}
-                            </span>
-                            <span>•</span>
-                            <span>{pick.location}</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-4 text-right flex-shrink-0">
-                        <div>
-                          <div className="text-xs font-semibold text-[#1F1A17] tabular-nums">
-                            {pick.quantity} {pick.unit}
-                          </div>
-                          <div className="text-xs text-[#6E625A] font-normal">
-                            Available
-                          </div>
-                        </div>
-                        <Badge status={isUrgent ? 'critical' : 'warning'}>
-                          <span className="tabular-nums">{pick.days_left}d</span> left
-                        </Badge>
+          {displayedFefoPicks.length === 0 ? (
+            <div className="py-12 text-center text-sm text-tray-500">
+              {selectedExpiryDay ? 'No batches expire on that day.' : 'Nothing is due to expire in the next 14 days.'}
+            </div>
+          ) : (
+            <ul className="divide-y divide-tray-200">
+              {displayedFefoPicks.map((pick: any) => {
+                const t = batchTone(pick.days_left);
+                return (
+                  <li key={pick.id} className="px-5 py-3.5 flex items-center justify-between gap-4 transition-colors duration-micro hover:bg-tray-50">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <IngredientIcon name={pick.item_name} category={pick.category} size="md" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-tray-900 truncate">{pick.item_name}</p>
+                        <p className="text-xs text-tray-500 truncate">
+                          <span className="font-mono">#{pick.batch_number}</span>
+                          {pick.location ? ` · ${pick.location}` : ''}
+                        </p>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
+                    <div className="flex items-center gap-4 flex-shrink-0">
+                      <span className="text-sm font-semibold text-tray-900 tabular-nums">
+                        {pick.quantity} {pick.unit}
+                      </span>
+                      <span className={`${t.badge} tabular-nums w-[72px] justify-center`}>{pick.days_left}d left</span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
 
-        {/* Operational Alerts Feed */}
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>System alerts</CardTitle>
-              <CardDescription className="text-xs mt-0.5 text-[#6E625A]">Active triggers and operational warnings</CardDescription>
+              <CardTitle>Alerts</CardTitle>
+              <CardDescription className="mt-0.5">Raised by the daily expiry and stock scan</CardDescription>
             </div>
-            <Link to="/app/settings">
-              <Button variant="ghost" size="sm" icon={<ArrowUpRight className="w-3.5 h-3.5" />}>
-                Configure
-              </Button>
-            </Link>
+            {lastUpdated && (
+              <button
+                type="button"
+                className="btn-ghost h-8 px-2"
+                onClick={fetchOverview}
+                aria-label={`Refresh, last updated ${lastUpdated}`}
+                title={`Last updated ${lastUpdated}`}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              </button>
+            )}
           </CardHeader>
-          <CardContent className="p-0">
-            <div className="divide-y divide-[rgba(194,100,50,0.10)] max-h-80 overflow-y-auto">
-              {alerts_feed?.slice(0, 5).map((a: any) => (
-                <div key={a.id} className="p-4 space-y-1 hover:bg-white/50 transition-colors">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#1F1A17] flex items-center gap-2 truncate">
-                      <StatusDot status={a.severity === 'critical' ? 'critical' : 'warning'} />
-                      <span className="truncate">{a.title}</span>
-                    </span>
-                    <span className="text-xs text-[#6E625A] tabular-nums flex-shrink-0 ml-2">
-                      {a.time_ago}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#5F544D] leading-relaxed line-clamp-2 pl-4">
-                    {a.message}
+          {!alerts_feed?.length ? (
+            <p className="px-5 py-10 text-center text-sm text-tray-500">No alerts right now.</p>
+          ) : (
+            <ul className="divide-y divide-tray-200 max-h-[360px] overflow-y-auto">
+              {alerts_feed.slice(0, 6).map((a: any) => (
+                <li key={a.id} className="px-5 py-3.5">
+                  <p className="text-[13px] font-semibold text-tray-900 flex items-center gap-2">
+                    <StatusDot status={a.severity === 'critical' ? 'critical' : 'warning'} />
+                    <span className="truncate">{a.title}</span>
                   </p>
-                </div>
+                  <p className="mt-0.5 pl-4 text-[13px] leading-relaxed text-tray-600 line-clamp-2">{a.message}</p>
+                </li>
               ))}
-            </div>
-          </CardContent>
+            </ul>
+          )}
         </Card>
       </div>
     </div>

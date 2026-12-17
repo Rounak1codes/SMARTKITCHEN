@@ -20,7 +20,7 @@ def get_evaluation_metrics(
 ):
     """
     Computes comparative evaluation metrics between the legacy manual register/spreadsheet process
-    and KitchenIQ on simulated benchmark data, measured against the 3 evaluation targets.
+    and Forkcast on simulated benchmark data, measured against the 3 evaluation targets.
     """
     # 1. Target A: 30% fewer stock-out / overstock incidents
     manual_incidents = 42

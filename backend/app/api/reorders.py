@@ -89,7 +89,7 @@ def create_purchase_order(
         supplier=po_in.supplier,
         order_date=date.today(),
         expected_delivery_date=po_in.expected_delivery_date or (date.today() + timedelta(days=2)),
-        notes=po_in.notes or f"Generated via KitchenIQ automated suggestion engine for {po_in.supplier}",
+        notes=po_in.notes or f"Suggested by Forkcast for {po_in.supplier}",
         created_by=current_user.name,
         status="generated"
     )

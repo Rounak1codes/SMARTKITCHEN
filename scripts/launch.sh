@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ========================================================
-#   KitchenIQ - Cross-Platform Launch Script (macOS / Linux)
+#   Forkcast - Cross-Platform Launch Script (macOS / Linux)
 # ========================================================
 set -e
 
@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$SCRIPT_DIR"
 
 echo "========================================================"
-echo "  KitchenIQ - Institutional Dining Operations"
+echo "  Forkcast - Stock, expiry and demand forecasting"
 echo "  Initializing macOS/Linux launcher..."
 echo "========================================================"
 echo ""
@@ -43,7 +43,7 @@ fi
 # Function to clean up background servers on exit
 cleanup() {
     echo ""
-    echo "[*] Shutting down KitchenIQ servers..."
+    echo "[*] Shutting down Forkcast servers..."
     kill "$BACKEND_PID" 2>/dev/null || true
     kill "$FRONTEND_PID" 2>/dev/null || true
     exit 0
@@ -70,7 +70,7 @@ fi
 
 echo ""
 echo "========================================================"
-echo "  KitchenIQ is running!"
+echo "  Forkcast is running!"
 echo "  - Web App:      http://localhost:5173/"
 echo "  - Backend API:  http://localhost:8000/docs"
 echo "  (Press Ctrl+C to stop all servers)"

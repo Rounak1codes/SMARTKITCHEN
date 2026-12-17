@@ -1,5 +1,5 @@
 """
-KitchenIQ ML Demand Forecasting Engine
+Forkcast ML Demand Forecasting Engine
 
 Models compared:
 1. Baseline: 7-Day Moving Average / Naive Seasonal
