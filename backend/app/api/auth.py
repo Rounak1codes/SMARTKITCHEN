@@ -480,21 +480,37 @@ def logout(
     return {"status": "success", "message": "Logged out successfully."}
 
 # ---------------------------------------------------------------------------
-# Password Reset Endpoints (Preserved for compatibility)
+# Password Reset Endpoints
 # ---------------------------------------------------------------------------
+_GENERIC_FORGOT_OK = (
+    "If an active account exists for that address, your administrator has been "
+    "notified. They can reset your password from Settings."
+)
+
+
 @router.post("/forgot-password", response_model=SecurityStatusResponse)
-def forgot_password(req: ForgotPasswordRequest, db: Session = Depends(get_db)):
+def forgot_password(req: ForgotPasswordRequest, request: Request = None, db: Session = Depends(get_db)):
+    """Record a reset request for the account's administrator.
+
+    Never mint or return a reset token here: this endpoint is unauthenticated, so
+    whoever calls it is not necessarily the account owner, and there is no email
+    channel to deliver a token to the real owner. Admins reset passwords from
+    Settings (POST /admin/users/{id}/reset-password). The reply is identical
+    whether or not the address exists, so it can't be used to enumerate accounts.
+    """
     email_clean = req.email.strip().lower()
     user = db.query(User).filter(User.email == email_clean).first()
-    reset_token = None
     if user and user.status == "active":
-        reset_token = reset_manager.create_reset_token(user.email)
+        log_audit_event(
+            db=db,
+            event_type="password_reset_requested",
+            user_id=user.id,
+            actor_email=email_clean,
+            request=request,
+            details="Password reset requested from the sign-in page; an administrator can reset it from Settings",
+        )
 
-    return SecurityStatusResponse(
-        status="success",
-        message="If an active institutional account exists for that address, password reset instructions have been issued.",
-        reset_token=reset_token
-    )
+    return SecurityStatusResponse(status="success", message=_GENERIC_FORGOT_OK)
 
 @router.post("/reset-password", response_model=SecurityStatusResponse)
 def reset_password(req: ResetPasswordRequest, db: Session = Depends(get_db)):

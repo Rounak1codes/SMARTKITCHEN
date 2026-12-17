@@ -22,6 +22,7 @@ from backend.app.core.security import (
 )
 from backend.app.api.auth import login, signup, forgot_password, reset_password, logout
 from backend.app.models.organization import Organization
+from backend.app.models.audit_log import AuditLog
 
 engine = make_test_engine()
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -174,11 +175,34 @@ def test_signup_creates_organization_and_admin(db_session):
     assert db_session.query(User).filter(User.email == "newuser@kitcheniq.edu").count() == 1
     assert db_session.query(Organization).count() == orgs_before
 
-def test_forgot_and_reset_password_flow(db_session):
-    forgot_req = ForgotPasswordRequest(email="testuser@kitcheniq.edu")
-    forgot_res = forgot_password(req=forgot_req, db=db_session)
-    token = forgot_res.reset_token
-    assert token is not None
+def test_forgot_password_never_returns_a_reset_token(db_session):
+    # Anyone can call this endpoint with someone else's address, so the reply must
+    # not contain anything that can reset the password.
+    tokens_before = len(reset_manager._tokens)
+    known = forgot_password(req=ForgotPasswordRequest(email="testuser@kitcheniq.edu"), db=db_session)
+    unknown = forgot_password(req=ForgotPasswordRequest(email="nobody@example.com"), db=db_session)
+
+    assert "reset_token" not in known.model_dump()
+    # Same reply for registered and unregistered addresses (no account enumeration).
+    assert known.model_dump() == unknown.model_dump()
+    # No token was minted, so nothing is left lying around to be guessed or leaked.
+    assert len(reset_manager._tokens) == tokens_before
+
+
+def test_forgot_password_request_is_audited_for_the_admin(db_session):
+    forgot_password(req=ForgotPasswordRequest(email="testuser@kitcheniq.edu"), db=db_session)
+    user = db_session.query(User).filter(User.email == "testuser@kitcheniq.edu").one()
+    event = (
+        db_session.query(AuditLog)
+        .filter(AuditLog.event_type == "password_reset_requested", AuditLog.user_id == user.id)
+        .one_or_none()
+    )
+    assert event is not None
+
+
+def test_reset_password_with_a_valid_token(db_session):
+    # Tokens can only be issued server-side now (for a future email delivery step).
+    token = reset_manager.create_reset_token("testuser@kitcheniq.edu")
 
     reset_req = ResetPasswordRequest(token=token, new_password="NewSecurePass#2026")
     reset_res = reset_password(req=reset_req, db=db_session)

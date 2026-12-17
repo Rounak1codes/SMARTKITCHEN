@@ -125,6 +125,6 @@ class Verify2FARequest(BaseModel):
     code: str
 
 class SecurityStatusResponse(BaseModel):
+    # No token fields: these responses go to unauthenticated callers.
     status: str
     message: str
-    reset_token: Optional[str] = None
