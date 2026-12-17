@@ -500,7 +500,7 @@ export const SettingsPage: React.FC = () => {
                   <TableBody>
                     {filteredUsers.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8 text-tray-500 text-xs">
+                        <TableCell colSpan={5} className="text-center py-8 text-cream-500 text-xs">
                           No users matching filter "{statusFilter}".
                         </TableCell>
                       </TableRow>
@@ -569,7 +569,7 @@ export const SettingsPage: React.FC = () => {
                                     <AlertTriangle className="w-3 h-3" /> Password Reset Pending
                                   </span>
                                 ) : (
-                                  <span className="text-tray-500">Regular</span>
+                                  <span className="text-cream-500">Regular</span>
                                 )}
                               </div>
                             </TableCell>
@@ -672,7 +672,7 @@ export const SettingsPage: React.FC = () => {
                 <TableBody>
                   {invitesList.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center py-6 text-tray-500 text-xs">
+                      <TableCell colSpan={5} className="text-center py-6 text-cream-500 text-xs">
                         No active or historical invite codes.
                       </TableCell>
                     </TableRow>
@@ -741,7 +741,7 @@ export const SettingsPage: React.FC = () => {
                   setShowInviteModal(false);
                   setGeneratedInviteCode(null);
                 }}
-                className="text-tray-500 hover:text-neutral-600 p-1"
+                className="text-cream-500 hover:text-neutral-600 p-1"
               >
                 <X className="w-4 h-4" />
               </button>

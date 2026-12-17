@@ -47,7 +47,7 @@ export const ExpiryPage: React.FC = () => {
 
   if (loading || !boardData) {
     return (
-      <div className="py-24 text-center text-xs text-tray-500 font-medium">
+      <div className="py-24 text-center text-xs text-cream-500 font-medium">
         Loading batch expiry surveillance board...
       </div>
     );
@@ -143,7 +143,7 @@ export const ExpiryPage: React.FC = () => {
             {/* Column Cards Container */}
             <div className="p-3 space-y-3 min-h-[380px]">
               {col.batches.length === 0 ? (
-                <div className="py-16 text-center text-xs text-tray-500 font-medium">
+                <div className="py-16 text-center text-xs text-cream-500 font-medium">
                   No batches in this expiry window
                 </div>
               ) : (
@@ -185,7 +185,7 @@ export const ExpiryPage: React.FC = () => {
 
                     <div className="flex items-center justify-between text-xs text-neutral-500 pt-0.5">
                       <span className="flex items-center gap-1">
-                        <MapPin className="w-3.5 h-3.5 text-tray-500" />
+                        <MapPin className="w-3.5 h-3.5 text-cream-500" />
                         <span>{b.storage_location || 'General Store'}</span>
                       </span>
                       <span>Expires: {b.expiry_date}</span>

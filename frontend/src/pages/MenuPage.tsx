@@ -124,7 +124,7 @@ export const MenuPage: React.FC = () => {
             </CardHeader>
             <CardContent className="space-y-5 pt-3">
               {loading ? (
-                <div className="py-12 text-center text-xs text-[#646F66]">Loading dining schedule...</div>
+                <div className="py-12 text-center text-xs text-[#74644F]">Loading dining schedule...</div>
               ) : Object.keys(plansByDate).length === 0 ? (
                 <EmptyState
                   icon={<Calendar className="w-6 h-6" />}
@@ -140,7 +140,7 @@ export const MenuPage: React.FC = () => {
               ) : (
                 Object.entries(plansByDate).map(([dateStr, dayPlans]) => (
                   <div key={dateStr} className="space-y-2.5">
-                    <div className="text-xs font-semibold text-[#17201B] pb-1.5 border-b border-[#EDF0EA] flex items-center justify-between">
+                    <div className="text-xs font-semibold text-[#221A13] pb-1.5 border-b border-[#F5EDE0] flex items-center justify-between">
                       <span className="font-semibold">{formatReadableDate(dateStr)}</span>
                       <span className="text-xs font-normal text-neutral-500">
                         {dayPlans.length} meal session(s)
@@ -157,21 +157,21 @@ export const MenuPage: React.FC = () => {
                             className={`p-3.5 rounded-xl border text-xs cursor-pointer transition-all ${
                               isSelected
                                 ? 'bg-accent-50/50 border-accent-500 shadow-sm'
-                                : 'bg-white border-[#DEE3DA] hover:border-[#C4CCC1] shadow-xs'
+                                : 'bg-white border-[#EADFCD] hover:border-[#D6C6AE] shadow-xs'
                             }`}
                           >
                             <div className="flex items-center justify-between">
-                              <span className="capitalize font-semibold text-[#17201B]">
+                              <span className="capitalize font-semibold text-[#221A13]">
                                 {plan.meal_type}
                               </span>
                               <span className="text-xs text-neutral-500 tabular-nums">
                                 {plan.planned_diners} diners
                               </span>
                             </div>
-                            <div className="text-xs text-[#3C453E] font-medium mt-1 truncate">
+                            <div className="text-xs text-[#463B2F] font-medium mt-1 truncate">
                               {plan.recipe_name}
                             </div>
-                            <div className="flex items-center justify-between text-xs text-neutral-500 mt-2.5 pt-2 border-t border-[#EDF0EA]">
+                            <div className="flex items-center justify-between text-xs text-neutral-500 mt-2.5 pt-2 border-t border-[#F5EDE0]">
                               <span>Est. ₹{Math.round(plan.estimated_cost_inr || 0).toLocaleString('en-IN')}</span>
                               {canAccess(['admin']) && (
                                 <button
@@ -179,7 +179,7 @@ export const MenuPage: React.FC = () => {
                                     e.stopPropagation();
                                     handleDeletePlan(plan.id);
                                   }}
-                                  className="text-tray-500 hover:text-red-600 transition-colors cursor-pointer"
+                                  className="text-cream-500 hover:text-red-600 transition-colors cursor-pointer"
                                   title="Delete meal session"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -212,14 +212,14 @@ export const MenuPage: React.FC = () => {
             </CardHeader>
             <CardContent className="p-0">
               {!inspectedPlan ? (
-                <div className="p-8 text-center text-xs text-[#646F66]">
+                <div className="p-8 text-center text-xs text-[#74644F]">
                   Select a planned meal from the calendar to inspect required ingredient batches.
                 </div>
               ) : (
-                <div className="divide-y divide-[#EDF0EA]">
-                  <div className="p-3.5 bg-[#F6F8F4] text-xs flex justify-between">
-                    <span className="text-[#515B52]">Planned Attendance:</span>
-                    <span className="font-semibold text-[#17201B] tabular-nums">
+                <div className="divide-y divide-[#F5EDE0]">
+                  <div className="p-3.5 bg-[#FCF8F1] text-xs flex justify-between">
+                    <span className="text-[#5E5040]">Planned Attendance:</span>
+                    <span className="font-semibold text-[#221A13] tabular-nums">
                       {inspectedPlan.planned_diners} Diners
                     </span>
                   </div>
@@ -236,7 +236,7 @@ export const MenuPage: React.FC = () => {
                     <TableBody>
                       {!inspectedPlan.ingredients?.length && (
                         <TableRow>
-                          <TableCell colSpan={4} className="py-6 text-center text-tray-600">
+                          <TableCell colSpan={4} className="py-6 text-center text-cream-600">
                             This meal has no recipe ingredients linked yet, so there's nothing to check against stock.
                           </TableCell>
                         </TableRow>
@@ -245,13 +245,13 @@ export const MenuPage: React.FC = () => {
                         const isShort = (ing.current_stock || 0) < (ing.total_required || 0);
                         return (
                           <TableRow key={i}>
-                            <TableCell className="font-medium text-[#17201B]">
+                            <TableCell className="font-medium text-[#221A13]">
                               {ing.item_name}
                             </TableCell>
-                            <TableCell numeric className="font-semibold text-[#17201B]">
+                            <TableCell numeric className="font-semibold text-[#221A13]">
                               {ing.total_required} {ing.unit}
                             </TableCell>
-                            <TableCell numeric className="tabular-nums text-[#515B52]">
+                            <TableCell numeric className="tabular-nums text-[#5E5040]">
                               {ing.current_stock} {ing.unit}
                             </TableCell>
                             <TableCell>
@@ -276,12 +276,12 @@ export const MenuPage: React.FC = () => {
       {/* Add Plan Modal */}
       {showAddPlan && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4">
-          <div className="w-full max-w-md bg-white border border-[#DEE3DA] rounded-2xl shadow-[0_20px_40px_-15px_rgba(18, 32, 26,0.15)] p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#EDF0EA]">
-              <h3 className="font-semibold text-sm text-[#17201B]">
+          <div className="w-full max-w-md bg-white border border-[#EADFCD] rounded-2xl shadow-[0_20px_40px_-15px_rgba(34, 22, 15,0.15)] p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#F5EDE0]">
+              <h3 className="font-semibold text-sm text-[#221A13]">
                 Schedule Dining Session
               </h3>
-              <button onClick={() => setShowAddPlan(false)} className="text-tray-500 hover:text-[#17201B] cursor-pointer">
+              <button onClick={() => setShowAddPlan(false)} className="text-cream-500 hover:text-[#221A13] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -328,7 +328,7 @@ export const MenuPage: React.FC = () => {
                 ))}
               </Select>
 
-              <div className="pt-3 flex justify-end gap-2.5 border-t border-[#EDF0EA]">
+              <div className="pt-3 flex justify-end gap-2.5 border-t border-[#F5EDE0]">
                 <Button variant="ghost" size="md" type="button" onClick={() => setShowAddPlan(false)}>
                   Cancel
                 </Button>

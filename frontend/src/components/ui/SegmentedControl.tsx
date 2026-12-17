@@ -38,14 +38,14 @@ export function SegmentedControl<T extends string = string>({
             onClick={() => onChange(optValue)}
             className={`h-full px-3 rounded-lg font-medium transition-all flex items-center gap-1.5 whitespace-nowrap select-none cursor-pointer ${
               isSelected
-                ? 'bg-white text-[#1F5A40] shadow-xs font-semibold ring-1 ring-[#1F5A40]/20'
-                : 'text-[#515B52] hover:text-[#17201B] hover:bg-white/40'
+                ? 'bg-white text-[#5C3B26] shadow-xs font-semibold ring-1 ring-[#5C3B26]/20'
+                : 'text-[#5E5040] hover:text-[#221A13] hover:bg-white/40'
             }`}
           >
             <span>{optLabel}</span>
             {optCount !== undefined && (
               <span className={`text-xs px-1.5 py-0.2 rounded-full tabular-nums ${
-                isSelected ? 'bg-[#D8E8DD] text-[#1F5A40]' : 'text-[#646F66]'
+                isSelected ? 'bg-[#ECDDD0] text-[#5C3B26]' : 'text-[#74644F]'
               }`}>
                 {optCount}
               </span>

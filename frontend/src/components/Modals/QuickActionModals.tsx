@@ -168,22 +168,22 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4 animate-in fade-in">
       <div 
-        className="w-full max-w-lg bg-white border border-[#DEE3DA] rounded-2xl shadow-[0_20px_40px_-15px_rgba(18, 32, 26,0.15)] overflow-hidden"
+        className="w-full max-w-lg bg-white border border-[#EADFCD] rounded-2xl shadow-[0_20px_40px_-15px_rgba(34, 22, 15,0.15)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#EDF0EA]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#F5EDE0]">
           <div className="flex items-center gap-2.5">
             {actionType === 'receive_stock' && <PlusCircle className="w-4 h-4 text-accent-600" />}
             {actionType === 'fefo_issue' && <ArrowDownRight className="w-4 h-4 text-emerald-600" />}
             {actionType === 'log_wastage' && <Trash2 className="w-4 h-4 text-rose-600" />}
-            <h3 className="font-semibold text-sm text-[#17201B]">
+            <h3 className="font-semibold text-sm text-[#221A13]">
               {actionType === 'receive_stock' && 'Receive New Stock (Goods-In)'}
               {actionType === 'fefo_issue' && 'Issue Stock (FEFO Dispatch)'}
               {actionType === 'log_wastage' && 'Log kitchen wastage'}
             </h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded text-tray-500 hover:text-[#17201B] cursor-pointer">
+          <button onClick={onClose} className="p-1 rounded text-cream-500 hover:text-[#221A13] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -199,7 +199,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
         {actionType === 'receive_stock' && (
           <form onSubmit={handleReceiveStock} className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Select Item *</label>
+              <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Select Item *</label>
               <select
                 value={receiveItemId}
                 onChange={(e) => {
@@ -226,7 +226,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Batch Number *</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Batch Number *</label>
                 <input
                   type="text"
                   value={receiveBatchNo}
@@ -236,7 +236,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Quantity *</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Quantity *</label>
                 <input
                   type="number"
                   step="0.1"
@@ -251,7 +251,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Expiry Date *</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Expiry Date *</label>
                 <input
                   type="date"
                   value={receiveExpiry}
@@ -261,7 +261,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Cost per Unit (INR)</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Cost per Unit (INR)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -274,7 +274,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Supplier</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Supplier</label>
                 <input
                   type="text"
                   value={receiveSupplier}
@@ -283,7 +283,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Storage Bay</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Storage Bay</label>
                 <input
                   type="text"
                   value={receiveLocation}
@@ -306,7 +306,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
         {actionType === 'fefo_issue' && (
           <form onSubmit={handleFefoIssue} className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Select Item *</label>
+              <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Select Item *</label>
               <select
                 value={fefoItemId}
                 onChange={(e) => {
@@ -327,7 +327,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
 
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Quantity *</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Quantity *</label>
                 <input
                   type="number"
                   step="0.1"
@@ -342,7 +342,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Meal Type</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Meal Type</label>
                 <select value={fefoMeal} onChange={(e) => setFefoMeal(e.target.value)} className="input-field">
                   <option value="breakfast">Breakfast</option>
                   <option value="lunch">Lunch</option>
@@ -351,7 +351,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Diners</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Diners</label>
                 <input
                   type="number"
                   value={fefoDiners}
@@ -371,25 +371,25 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
 
             {/* Live FEFO Visual Breakdown */}
             {fefoPreview && (
-              <div className="p-3.5 rounded-xl bg-[#F6F8F4] border border-[#DEE3DA] text-xs space-y-2">
-                <div className="font-semibold text-[#3C453E] flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#FCF8F1] border border-[#EADFCD] text-xs space-y-2">
+                <div className="font-semibold text-[#463B2F] flex items-center justify-between">
                   <span>FEFO Deduction Strategy:</span>
                   <span className="text-xs text-emerald-700 font-semibold">{fefoPreview.allocations?.length} Batch(es) Used</span>
                 </div>
                 <div className="space-y-1.5 max-h-36 overflow-y-auto">
                   {fefoPreview.allocations?.map((alloc: any, idx: number) => (
-                    <div key={idx} className="p-2.5 rounded-lg bg-white border border-[#DEE3DA] text-xs space-y-0.5">
+                    <div key={idx} className="p-2.5 rounded-lg bg-white border border-[#EADFCD] text-xs space-y-0.5">
                       <div className="flex justify-between font-medium">
                         <span className="text-emerald-700 font-semibold">Batch #{alloc.batch_number}</span>
                         <span>Deduct: <strong>{alloc.deducted_quantity} {fefoPreview.unit}</strong></span>
                       </div>
-                      <div className="text-[#646F66] text-xs">
+                      <div className="text-[#74644F] text-xs">
                         Expiry: {alloc.expiry_date} | Remaining in Batch: {alloc.remaining_in_batch} | Loc: {alloc.storage_location}
                       </div>
                     </div>
                   ))}
                 </div>
-                <div className="text-xs text-[#515B52] italic pt-1">{fefoPreview.explanation}</div>
+                <div className="text-xs text-[#5E5040] italic pt-1">{fefoPreview.explanation}</div>
               </div>
             )}
 
@@ -406,7 +406,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
         {actionType === 'log_wastage' && (
           <form onSubmit={handleLogWastage} className="p-6 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Select Item *</label>
+              <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Select Item *</label>
               <select
                 value={wasteItemId}
                 onChange={(e) => setWasteItemId(Number(e.target.value))}
@@ -424,7 +424,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Quantity Wasted *</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Quantity Wasted *</label>
                 <input
                   type="number"
                   step="0.1"
@@ -436,7 +436,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Root Cause *</label>
+                <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Root Cause *</label>
                 <select value={wasteReason} onChange={(e) => setWasteReason(e.target.value)} className="input-field">
                   <option value="expired">Expired Date Reached</option>
                   <option value="spoiled">Spoiled / Rotting</option>
@@ -449,7 +449,7 @@ export const QuickActionModals: React.FC<Props> = ({ actionType, onClose, onSucc
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#3C453E] mb-1.5">Audit Notes</label>
+              <label className="block text-xs font-semibold text-[#463B2F] mb-1.5">Audit Notes</label>
               <textarea
                 rows={2}
                 placeholder="Optional explanation for waste log audit..."

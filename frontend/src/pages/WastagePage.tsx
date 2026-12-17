@@ -125,11 +125,11 @@ export const WastagePage: React.FC = () => {
               {analytics.by_reason?.map((r: any) => (
                 <div key={r.reason} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="capitalize font-medium text-[#3C453E]">
+                    <span className="capitalize font-medium text-[#463B2F]">
                       {r.reason}
                     </span>
                     <div className="flex items-center gap-2.5">
-                      <span className="font-semibold text-[#17201B] tabular-nums">
+                      <span className="font-semibold text-[#221A13] tabular-nums">
                         ₹{Math.round(r.amount || 0).toLocaleString('en-IN')}
                       </span>
                       <span className="text-neutral-500 text-xs tabular-nums w-8 text-right">
@@ -137,7 +137,7 @@ export const WastagePage: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <div className="h-1.5 w-full bg-[#EDF0EA] rounded-full overflow-hidden">
+                  <div className="h-1.5 w-full bg-[#F5EDE0] rounded-full overflow-hidden">
                     <div
                       className="h-full bg-rose-600 rounded-full transition-all duration-300"
                       style={{ width: `${Math.min(r.percentage, 100)}%` }}
@@ -160,22 +160,22 @@ export const WastagePage: React.FC = () => {
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={analytics.weekly_trend} margin={{ top: 12, right: 12, left: -14, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EDF0EA" />
-                    <XAxis dataKey="week_label" tick={{ fontSize: 11, fill: '#646F66' }} axisLine={{ stroke: '#DEE3DA' }} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: '#646F66' }} axisLine={false} tickLine={false} tickFormatter={(val) => (val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`)} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F5EDE0" />
+                    <XAxis dataKey="week_label" tick={{ fontSize: 11, fill: '#74644F' }} axisLine={{ stroke: '#EADFCD' }} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: '#74644F' }} axisLine={false} tickLine={false} tickFormatter={(val) => (val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`)} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
                         borderRadius: '8px',
-                        border: '1px solid #DEE3DA',
-                        color: '#17201B',
+                        border: '1px solid #EADFCD',
+                        color: '#221A13',
                         fontSize: '12px',
                         padding: '8px 12px',
-                        boxShadow: '0 4px 12px -2px rgba(18, 32, 26, 0.08)',
+                        boxShadow: '0 4px 12px -2px rgba(34, 22, 15, 0.08)',
                       }}
                       formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Weekly Loss']}
                     />
-                    <Bar isAnimationActive={false} dataKey="cost" fill="#1F5A40" radius={[4, 4, 0, 0]} />
+                    <Bar isAnimationActive={false} dataKey="cost" fill="#5C3B26" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -211,7 +211,7 @@ export const WastagePage: React.FC = () => {
 
                   return (
                     <TableRow key={i}>
-                      <TableCell className="text-center font-semibold text-[#515B52] tabular-nums">
+                      <TableCell className="text-center font-semibold text-[#5E5040] tabular-nums">
                         {i + 1}
                       </TableCell>
                       <TableCell className="font-semibold text-neutral-900 text-sm">
@@ -222,7 +222,7 @@ export const WastagePage: React.FC = () => {
                       </TableCell>
                       <TableCell className="w-1/3">
                         <div className="flex items-center gap-3">
-                          <div className="h-1.5 flex-1 bg-[#EDF0EA] rounded-full overflow-hidden">
+                          <div className="h-1.5 flex-1 bg-[#F5EDE0] rounded-full overflow-hidden">
                             <div
                               className="h-full bg-rose-600 rounded-full"
                               style={{ width: `${barPct}%` }}
@@ -233,7 +233,7 @@ export const WastagePage: React.FC = () => {
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell numeric className="font-medium text-[#17201B]">
+                      <TableCell numeric className="font-medium text-[#221A13]">
                         {it.quantity} {it.unit}
                       </TableCell>
                       <TableCell numeric className="font-semibold text-rose-700">
@@ -291,7 +291,7 @@ export const WastagePage: React.FC = () => {
               <TableBody>
                 {logs.map((log) => (
                   <TableRow key={log.id}>
-                    <TableCell className="text-[#3C453E] tabular-nums font-normal">
+                    <TableCell className="text-[#463B2F] tabular-nums font-normal">
                       {formatReadableDate(log.date)}
                     </TableCell>
                     <TableCell className="font-semibold text-neutral-900 text-sm">
@@ -301,17 +301,17 @@ export const WastagePage: React.FC = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <span className="capitalize text-xs font-medium text-[#515B52]">
+                      <span className="capitalize text-xs font-medium text-[#5E5040]">
                         {log.reason?.replace('_', ' ')}
                       </span>
                     </TableCell>
-                    <TableCell numeric className="font-medium text-[#17201B]">
+                    <TableCell numeric className="font-medium text-[#221A13]">
                       {log.quantity} {log.unit}
                     </TableCell>
                     <TableCell numeric className="font-semibold text-rose-700">
                       ₹{Math.round(log.cost_loss || 0).toLocaleString('en-IN')}
                     </TableCell>
-                    <TableCell className="text-[#515B52] text-xs truncate max-w-xs">
+                    <TableCell className="text-[#5E5040] text-xs truncate max-w-xs">
                       {log.notes || 'Routine floor audit'}
                     </TableCell>
                   </TableRow>

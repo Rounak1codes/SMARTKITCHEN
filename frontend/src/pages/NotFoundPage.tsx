@@ -23,9 +23,9 @@ export const NotFoundPage: React.FC = () => {
       <main className="flex-1 grid place-items-center">
         <div className="max-w-md w-full text-center card-entrance">
           <EmptyTray className="w-64 mx-auto" />
-          <p className="mt-6 text-sm font-semibold text-tray-500 tabular-nums">Error 404</p>
-          <h1 className="mt-1 font-display text-[32px] font-bold tracking-[-0.03em] text-tray-900">Nothing on this shelf</h1>
-          <p className="mt-3 text-[15px] leading-relaxed text-tray-600">
+          <p className="mt-6 text-sm font-semibold text-cream-500 tabular-nums">Error 404</p>
+          <h1 className="mt-1 font-display text-[32px] font-bold tracking-[-0.03em] text-cream-900">Nothing on this shelf</h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-cream-600">
             The page you asked for doesn’t exist or has moved. Check the address, or head back to where you were.
           </p>
           <div className="mt-7 flex flex-col sm:flex-row gap-2.5 justify-center">

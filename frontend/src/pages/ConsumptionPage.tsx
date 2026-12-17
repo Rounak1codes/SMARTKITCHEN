@@ -110,7 +110,7 @@ export const ConsumptionPage: React.FC = () => {
           />
 
           <div className="flex items-center gap-2.5">
-            <span className="text-xs text-[#515B52]">Period:</span>
+            <span className="text-xs text-[#5E5040]">Period:</span>
             <Select
               containerClassName="w-36"
               value={String(daysFilter)}
@@ -180,7 +180,7 @@ export const ConsumptionPage: React.FC = () => {
                           #{log.batch_number}
                         </span>
                       ) : (
-                        <span className="text-tray-500 text-xs font-mono">
+                        <span className="text-cream-500 text-xs font-mono">
                           Auto-FEFO
                         </span>
                       )}

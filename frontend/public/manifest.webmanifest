@@ -4,8 +4,8 @@
   "description": "Batch-level stock, first-expired-first-out issuing, demand forecasts and reorder suggestions for institutional kitchens.",
   "start_url": "/app/dashboard",
   "display": "standalone",
-  "theme_color": "#1F5A40",
-  "background_color": "#EEF1EA",
+  "theme_color": "#5C3B26",
+  "background_color": "#F4ECDF",
   "icons": [
     {
       "src": "/icon-192.png",

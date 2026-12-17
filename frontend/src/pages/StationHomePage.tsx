@@ -68,14 +68,14 @@ export const StationHomePage: React.FC = () => {
       title: 'Issue stock',
       body: 'Send ingredients to the line. Forkcast picks the batch that expires first.',
       icon: ArrowDownRight,
-      tone: 'bg-forest-50 text-forest-700 border-forest-200 group-hover:bg-forest-600 group-hover:text-white',
+      tone: 'bg-cocoa-50 text-cocoa-700 border-cocoa-200 group-hover:bg-cocoa-600 group-hover:text-white',
     },
     {
       key: 'receive_stock' as const,
       title: 'Receive stock',
       body: 'Log a delivery: batch number, expiry date and the bay it goes on.',
       icon: PlusCircle,
-      tone: 'bg-tray-100 text-tray-700 border-tray-200 group-hover:bg-forest-600 group-hover:text-white',
+      tone: 'bg-cream-100 text-cream-700 border-cream-200 group-hover:bg-cocoa-600 group-hover:text-white',
     },
     {
       key: 'log_wastage' as const,
@@ -111,16 +111,16 @@ export const StationHomePage: React.FC = () => {
             key={key}
             type="button"
             onClick={() => setModalAction(key)}
-            className="group text-left bg-surface-card rounded-2xl border border-tray-200 hover:border-forest-400 hover:-translate-y-0.5 hover:shadow-elevated p-5 sm:p-6 transition-[transform,box-shadow,border-color] duration-component ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-500 focus-visible:ring-offset-2"
+            className="group text-left bg-surface-card rounded-2xl border border-cream-200 hover:border-cocoa-400 hover:-translate-y-0.5 hover:shadow-elevated p-5 sm:p-6 transition-[transform,box-shadow,border-color] duration-component ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cocoa-500 focus-visible:ring-offset-2"
           >
             <span className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-colors mb-4 ${tone}`}>
               <Icon className="w-6 h-6" aria-hidden="true" />
             </span>
-            <span className="font-display text-lg font-bold text-tray-900 mb-1 flex items-center gap-1.5">
+            <span className="font-display text-lg font-bold text-cream-900 mb-1 flex items-center gap-1.5">
               {title}
-              <ChevronRight className="w-4 h-4 text-tray-500 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              <ChevronRight className="w-4 h-4 text-cream-500 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </span>
-            <span className="block text-sm text-tray-600 leading-relaxed">{body}</span>
+            <span className="block text-sm text-cream-600 leading-relaxed">{body}</span>
           </button>
         ))}
       </div>
@@ -132,11 +132,11 @@ export const StationHomePage: React.FC = () => {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <span>Today's pick list</span>
-                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-tray-100 text-tray-700 border border-tray-200 tabular-nums">
+                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-cream-100 text-cream-700 border border-cream-200 tabular-nums">
                   {pickList.length} {pickList.length === 1 ? 'batch' : 'batches'}
                 </span>
               </CardTitle>
-              <p className="text-sm text-tray-600 mt-1">
+              <p className="text-sm text-cream-600 mt-1">
                 Batches needed for today's planned menu, oldest first, with the bay to pick from.
               </p>
             </div>
@@ -151,7 +151,7 @@ export const StationHomePage: React.FC = () => {
           )}
 
           {isLoading ? (
-            <div className="p-12 text-center text-xs text-tray-500 space-y-2">
+            <div className="p-12 text-center text-xs text-cream-500 space-y-2">
               <div className="w-6 h-6 border-2 border-accent-600 border-t-transparent rounded-full animate-spin mx-auto" />
               <p>Analyzing planned meal ingredients and stock expiry...</p>
             </div>
@@ -188,14 +188,14 @@ export const StationHomePage: React.FC = () => {
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="font-semibold text-neutral-900">{item.item_name}</div>
-                          <div className="text-[11px] text-tray-500 capitalize">{item.category.replace('_', ' ')}</div>
+                          <div className="text-[11px] text-cream-500 capitalize">{item.category.replace('_', ' ')}</div>
                         </td>
                         <td className="py-3.5 px-4 font-mono text-neutral-700">
                           {item.batch_number}
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-1.5 text-neutral-700">
-                            <MapPin className="w-3.5 h-3.5 text-tray-500 flex-shrink-0" />
+                            <MapPin className="w-3.5 h-3.5 text-cream-500 flex-shrink-0" />
                             <span>{item.storage_location || 'Bay 1'}</span>
                           </div>
                         </td>

@@ -46,7 +46,7 @@ export const AppLayout: React.FC = () => {
       {mobileOpen && (
         <button 
           aria-label="Close navigation" 
-          className="fixed inset-0 z-[25] bg-[rgba(12,18,14,0.45)] md:hidden" style={{ animation: 'fc-fade 200ms ease-out both' }} 
+          className="fixed inset-0 z-[25] bg-[rgba(19,14,10,0.45)] md:hidden" style={{ animation: 'fc-fade 200ms ease-out both' }} 
           onClick={() => setMobileOpen(false)} 
         />
       )}

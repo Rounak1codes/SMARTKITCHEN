@@ -24,10 +24,10 @@ export const ForbiddenPage: React.FC = () => {
     <div className="min-h-[70vh] grid place-items-center p-6">
       <div className="max-w-md w-full text-center card-entrance">
         <EmptyTray locked className="w-56 mx-auto" />
-        <p className="mt-6 text-sm font-semibold text-tray-500 tabular-nums">Error 403</p>
-        <h1 className="mt-1 font-display text-[30px] font-bold tracking-[-0.03em] text-tray-900">This shelf isn’t open to your role</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-tray-600">
-          You’re signed in as <strong className="text-tray-900">{role ? ROLE_LABEL[role] ?? role : 'a guest'}</strong>. Ask your organization’s
+        <p className="mt-6 text-sm font-semibold text-cream-500 tabular-nums">Error 403</p>
+        <h1 className="mt-1 font-display text-[30px] font-bold tracking-[-0.03em] text-cream-900">This shelf isn’t open to your role</h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-cream-600">
+          You’re signed in as <strong className="text-cream-900">{role ? ROLE_LABEL[role] ?? role : 'a guest'}</strong>. Ask your organization’s
           administrator if you need access to this page.
         </p>
         <div className="mt-7 flex flex-col sm:flex-row gap-2.5 justify-center">

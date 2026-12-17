@@ -37,8 +37,8 @@ function stage(age: number): 'fresh' | 'ripe' | 'soon' {
 }
 
 const STAGE_FILL: Record<string, string> = {
-  fresh: '#86B398',
-  ripe: '#2F7352',
+  fresh: '#BF9677',
+  ripe: '#7A5137',
   soon: '#E1A129',
 };
 
@@ -154,17 +154,17 @@ export const SeedTrayScene: React.FC<SeedTraySceneProps> = ({ compact = false, n
         <svg className="fc-scene-forecast" viewBox="0 0 560 120" aria-hidden="true" preserveAspectRatio="none">
           <defs>
             <linearGradient id="fcArea" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#86B398" stopOpacity="0.32" />
-              <stop offset="1" stopColor="#86B398" stopOpacity="0" />
+              <stop offset="0" stopColor="#BF9677" stopOpacity="0.32" />
+              <stop offset="1" stopColor="#BF9677" stopOpacity="0" />
             </linearGradient>
           </defs>
           {[30, 60, 90].map((y) => (
-            <line key={y} x1="0" x2="560" y1={y} y2={y} stroke="#F4F6EF" strokeOpacity="0.07" />
+            <line key={y} x1="0" x2="560" y1={y} y2={y} stroke="#FBF5EA" strokeOpacity="0.07" />
           ))}
           <path className="fc-scene-area" d="M0 92 C60 88 90 70 140 74 S230 52 280 58 S350 36 392 40 L392 120 L0 120 Z" fill="url(#fcArea)" />
-          <path className="fc-scene-line" d="M0 92 C60 88 90 70 140 74 S230 52 280 58 S350 36 392 40" fill="none" stroke="#B4D1BE" strokeWidth="2.5" strokeLinecap="round" />
+          <path className="fc-scene-line" d="M0 92 C60 88 90 70 140 74 S230 52 280 58 S350 36 392 40" fill="none" stroke="#D9BEA7" strokeWidth="2.5" strokeLinecap="round" />
           <path className="fc-scene-proj" d="M392 40 C430 34 470 30 520 20" fill="none" stroke="#F16C4B" strokeWidth="2.5" strokeDasharray="2 7" strokeLinecap="round" />
-          <circle className="fc-scene-today" cx="392" cy="40" r="5" fill="#0F2A1F" stroke="#F4F6EF" strokeWidth="2" />
+          <circle className="fc-scene-today" cx="392" cy="40" r="5" fill="#22160F" stroke="#FBF5EA" strokeWidth="2" />
           <circle className="fc-scene-peak" cx="520" cy="20" r="4.5" fill="#F16C4B" />
         </svg>
       )}
@@ -186,13 +186,13 @@ export const SeedTrayScene: React.FC<SeedTraySceneProps> = ({ compact = false, n
             <div
               key={i}
               className={`fc-scene-cell ${c.issued ? 'is-issued' : ''} ${isFirst ? 'is-first' : ''}`}
-              style={{ ['--fill' as string]: isFirst ? '#C13D20' : STAGE_FILL[s], ['--ink' as string]: isFirst || s === 'ripe' ? '#F4F6EF' : '#0F2A1F', ['--h' as string]: `${36 + c.age * 64}%`, animationDelay: `${(i % COLS) * 40 + Math.floor(i / COLS) * 60}ms` }}
+              style={{ ['--fill' as string]: isFirst ? '#C13D20' : STAGE_FILL[s], ['--ink' as string]: isFirst || s === 'ripe' ? '#FBF5EA' : '#22160F', ['--h' as string]: `${36 + c.age * 64}%`, animationDelay: `${(i % COLS) * 40 + Math.floor(i / COLS) * 60}ms` }}
             >
               <span className="fc-scene-fill" />
               <span className="fc-scene-name">{c.name}</span>
               {isFirst && (
                 <svg className="fc-scene-fork" viewBox="0 0 24 24" width="16" height="16">
-                  <path d="M7 3v6a3 3 0 0 0 3 3h0v9M10 3v6M13 3v6a3 3 0 0 1-3 3" fill="none" stroke="#F4F6EF" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M7 3v6a3 3 0 0 0 3 3h0v9M10 3v6M13 3v6a3 3 0 0 1-3 3" fill="none" stroke="#FBF5EA" strokeWidth="2" strokeLinecap="round" />
                 </svg>
               )}
             </div>
@@ -202,8 +202,8 @@ export const SeedTrayScene: React.FC<SeedTraySceneProps> = ({ compact = false, n
 
       {!compact && (
         <div className="fc-scene-legend" aria-hidden="true">
-          <span><i style={{ background: '#86B398' }} />Fresh delivery</span>
-          <span><i style={{ background: '#2F7352' }} />In date</span>
+          <span><i style={{ background: '#BF9677' }} />Fresh delivery</span>
+          <span><i style={{ background: '#7A5137' }} />In date</span>
           <span><i style={{ background: '#E1A129' }} />Expiring soon</span>
           <span><i style={{ background: '#C13D20' }} />Use first</span>
         </div>
@@ -237,7 +237,7 @@ const SCENE_CSS = `
 .fc-scene-tray {
   display:grid; grid-template-columns: repeat(${COLS}, minmax(0,1fr)); gap: var(--cell-gap);
   padding: 12px; border-radius: 18px;
-  background: #0B2218;
+  background: #1A100A;
   box-shadow: inset 0 2px 0 rgba(255,255,255,0.04), inset 0 -2px 0 rgba(0,0,0,0.35), 0 30px 60px -30px rgba(0,0,0,0.6);
   transform-origin: 50% 60%;
   transition: transform 600ms var(--ease-out);
@@ -246,7 +246,7 @@ const SCENE_CSS = `
 .fc-scene-tray.is-compact { grid-template-columns: repeat(${COLS}, minmax(0,1fr)); padding: 8px; gap: 6px; border-radius: 14px; }
 .fc-scene-cell {
   position:relative; aspect-ratio: 1 / 0.8; border-radius: 9px; overflow:hidden;
-  background: #123A2A;
+  background: #382317;
   box-shadow: inset 0 2px 4px rgba(0,0,0,0.35);
   animation: fc-rise 700ms var(--ease-out) both;
 }
@@ -262,20 +262,20 @@ const SCENE_CSS = `
 .fc-scene-cell.is-first { box-shadow: inset 0 2px 4px rgba(0,0,0,0.35), 0 0 0 2px #F16C4B; animation: fc-rise 700ms var(--ease-out) both, fc-use-first 1.8s var(--ease-out) 800ms infinite; }
 .fc-scene-name {
   position:absolute; left:7px; bottom:6px; right:4px;
-  font: 600 11px/1.1 var(--font-sans); color: var(--ink, #F4F6EF); letter-spacing: 0.01em;
+  font: 600 11px/1.1 var(--font-sans); color: var(--ink, #FBF5EA); letter-spacing: 0.01em;
   transition: color 500ms var(--ease-out), opacity 300ms var(--ease-out);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .fc-scene-tray.is-compact .fc-scene-name { display:none; }
 .fc-scene-fork { position:absolute; top:6px; right:6px; animation: fc-rise 400ms var(--ease-out) both; }
 .fc-scene-tray.is-nudged .fc-scene-cell.is-first { animation: fc-use-first 900ms var(--ease-out) 2; }
-.fc-scene-legend { display:flex; flex-wrap:wrap; gap: 6px 18px; margin-top: 16px; font: 500 12px/1 var(--font-sans); color: #B4D1BE; }
+.fc-scene-legend { display:flex; flex-wrap:wrap; gap: 6px 18px; margin-top: 16px; font: 500 12px/1 var(--font-sans); color: #D9BEA7; }
 .fc-scene-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px; vertical-align:-1px; }
 .fc-scene-pause {
   position:absolute; right: 0; bottom: -2px; width: 32px; height: 32px; border-radius: 8px;
-  display:grid; place-items:center; color:#B4D1BE; background: rgba(244,246,239,0.06);
-  border: 1px solid rgba(244,246,239,0.12); transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  display:grid; place-items:center; color:#D9BEA7; background: rgba(251,245,234,0.06);
+  border: 1px solid rgba(251,245,234,0.12); transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
 }
-.fc-scene-pause:hover { background: rgba(244,246,239,0.14); color:#F4F6EF; }
+.fc-scene-pause:hover { background: rgba(251,245,234,0.14); color:#FBF5EA; }
 @media (max-width: 1100px) { .fc-scene-name { font-size: 10px; left: 5px; } }
 `;

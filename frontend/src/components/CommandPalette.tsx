@@ -129,7 +129,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
       >
         {/* Search Input Bar */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-neutral-100">
-          <Search className="w-4 h-4 text-tray-500" />
+          <Search className="w-4 h-4 text-cream-500" />
           <input
             ref={inputRef}
             type="text"
@@ -143,7 +143,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
           />
           <button 
             onClick={onClose}
-            className="p-1 rounded-md text-tray-500 hover:text-neutral-700 hover:bg-neutral-100 cursor-pointer"
+            className="p-1 rounded-md text-cream-500 hover:text-neutral-700 hover:bg-neutral-100 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -183,7 +183,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
                           <div className="text-xs text-neutral-500">{action.subtitle}</div>
                         </div>
                       </div>
-                      <CornerDownLeft className="w-3.5 h-3.5 text-tray-500" />
+                      <CornerDownLeft className="w-3.5 h-3.5 text-cream-500" />
                     </button>
                   );
                 })}
@@ -218,7 +218,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
                         <div>
                           <div className="font-semibold text-neutral-900">{item.name}</div>
                           <div className="text-xs text-neutral-500 flex items-center gap-2">
-                            <span className="font-mono text-tray-500">{item.code || `ITM-${item.id}`}</span>
+                            <span className="font-mono text-cream-500">{item.code || `ITM-${item.id}`}</span>
                             <span>•</span>
                             <span className="capitalize">{item.category}</span>
                           </div>
@@ -228,7 +228,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
                         <span className="font-semibold text-neutral-900 tabular-nums">
                           {item.usable_stock} {item.unit}
                         </span>
-                        <div className="text-xs text-tray-500">Usable Stock</div>
+                        <div className="text-xs text-cream-500">Usable Stock</div>
                       </div>
                     </button>
                   );
@@ -266,7 +266,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
                         </div>
                         <span className="font-medium text-neutral-900">{item.title}</span>
                       </div>
-                      <ChevronRight className="w-3.5 h-3.5 text-tray-500" />
+                      <ChevronRight className="w-3.5 h-3.5 text-cream-500" />
                     </button>
                   );
                 })}
@@ -275,7 +275,7 @@ export const CommandPalette: React.FC<Props> = ({ isOpen, onClose, onQuickAction
           )}
 
           {allOptions.length === 0 && (
-            <div className="py-12 text-center text-xs text-tray-500 font-medium">
+            <div className="py-12 text-center text-xs text-cream-500 font-medium">
               No matching pages, commands, or ingredients found.
             </div>
           )}

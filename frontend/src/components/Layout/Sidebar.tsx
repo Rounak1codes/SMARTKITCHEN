@@ -89,7 +89,7 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
   return (
     <aside
       aria-label="Main navigation"
-      className={`fixed top-0 left-0 z-30 h-dvh flex flex-col bg-[#0F2A1F] text-[#D8E8DD] transition-[width,transform] duration-component ease-out select-none ${
+      className={`fixed top-0 left-0 z-30 h-dvh flex flex-col bg-[#22160F] text-[#ECDDD0] transition-[width,transform] duration-component ease-out select-none ${
         collapsed ? 'w-[72px]' : 'w-60'
       } ${mobileOpen ? 'translate-x-0 shadow-modal' : '-translate-x-full md:translate-x-0'}`}
     >
@@ -107,7 +107,7 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
         {pill && (
           <span
             aria-hidden="true"
-            className="absolute left-3 right-3 rounded-[10px] bg-[#F4F6EF] transition-[transform,height] duration-component ease-out"
+            className="absolute left-3 right-3 rounded-[10px] bg-[#FBF5EA] transition-[transform,height] duration-component ease-out"
             style={{ top: 0, transform: `translateY(${pill.top}px)`, height: pill.height }}
           />
         )}
@@ -116,7 +116,7 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
             {collapsed ? (
               idx > 0 && <div className="mx-auto mb-3 h-px w-6 bg-white/10" aria-hidden="true" />
             ) : (
-              <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#86B398]/80">{section.title}</p>
+              <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#BF9677]/80">{section.title}</p>
             )}
             <ul className="space-y-0.5">
               {section.items.map((item) => {
@@ -132,14 +132,14 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
                           collapsed ? 'justify-center' : 'px-3'
                         } ${
                           isActive
-                            ? 'text-[#0F2A1F] font-semibold'
-                            : 'text-[#B4D1BE] hover:text-white hover:bg-white/[0.07]'
+                            ? 'text-[#22160F] font-semibold'
+                            : 'text-[#D9BEA7] hover:text-white hover:bg-white/[0.07]'
                         }`
                       }
                     >
                       {({ isActive }) => (
                         <>
-                          <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${isActive ? 'text-[#1F5A40]' : ''}`} strokeWidth={1.9} />
+                          <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${isActive ? 'text-[#5C3B26]' : ''}`} strokeWidth={1.9} />
                           {!collapsed && <span className="truncate">{item.name}</span>}
                           {collapsed && <span className="sr-only">{item.name}</span>}
                         </>
@@ -159,7 +159,7 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
           onClick={onToggle}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}
-          className={`w-full h-10 rounded-[10px] flex items-center gap-3 text-[13px] text-[#B4D1BE] hover:text-white hover:bg-white/[0.07] transition-colors duration-micro ${
+          className={`w-full h-10 rounded-[10px] flex items-center gap-3 text-[13px] text-[#D9BEA7] hover:text-white hover:bg-white/[0.07] transition-colors duration-micro ${
             collapsed ? 'justify-center' : 'px-3'
           }`}
         >

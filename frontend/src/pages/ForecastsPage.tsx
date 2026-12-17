@@ -172,7 +172,7 @@ export const ForecastsPage: React.FC = () => {
 
       {/* Forecast Line Chart & Metric Summary */}
       {loading ? (
-        <div className="h-64 rounded-xl bg-white border border-neutral-200/80 flex items-center justify-center text-xs text-tray-500 font-medium">
+        <div className="h-64 rounded-xl bg-white border border-neutral-200/80 flex items-center justify-center text-xs text-cream-500 font-medium">
           Computing multi-model predictive forecast...
         </div>
       ) : forecastData ? (
@@ -220,19 +220,19 @@ export const ForecastsPage: React.FC = () => {
                   <AreaChart data={chartData} margin={{ top: 12, right: 12, left: -14, bottom: 0 }}>
                     <defs>
                       <linearGradient id="forecastFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#1F5A40" stopOpacity={0.12} />
-                        <stop offset="100%" stopColor="#1F5A40" stopOpacity={0.0} />
+                        <stop offset="0%" stopColor="#5C3B26" stopOpacity={0.12} />
+                        <stop offset="100%" stopColor="#5C3B26" stopOpacity={0.0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EDF0EA" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F5EDE0" />
                     <XAxis 
                       dataKey="displayDate" 
-                      tick={{ fontSize: 11, fill: '#5F6A60' }} 
-                      axisLine={{ stroke: '#DEE3DA' }} 
+                      tick={{ fontSize: 11, fill: '#74644F' }} 
+                      axisLine={{ stroke: '#EADFCD' }} 
                       tickLine={false} 
                     />
                     <YAxis 
-                      tick={{ fontSize: 11, fill: '#5F6A60' }} 
+                      tick={{ fontSize: 11, fill: '#74644F' }} 
                       axisLine={false} 
                       tickLine={false} 
                     />
@@ -240,11 +240,11 @@ export const ForecastsPage: React.FC = () => {
                       contentStyle={{
                         backgroundColor: '#FFFFFF',
                         borderRadius: '8px',
-                        border: '1px solid #DEE3DA',
-                        color: '#17201B',
+                        border: '1px solid #EADFCD',
+                        color: '#221A13',
                         fontSize: '12px',
                         padding: '8px 12px',
-                        boxShadow: '0 4px 12px -2px rgba(18, 32, 26, 0.08)',
+                        boxShadow: '0 4px 12px -2px rgba(34, 22, 15, 0.08)',
                       }}
                       formatter={(val: any) => [`${val} ${selectedItem?.unit}`, 'Projected Demand']}
                     />
@@ -252,7 +252,7 @@ export const ForecastsPage: React.FC = () => {
                       isAnimationActive={false} 
                       type="monotone" 
                       dataKey="predicted_demand" 
-                      stroke="#1F5A40" 
+                      stroke="#5C3B26" 
                       strokeWidth={2} 
                       fill="url(#forecastFill)" 
                     />
@@ -310,7 +310,7 @@ export const ForecastsPage: React.FC = () => {
                               Selected
                             </span>
                           ) : (
-                            <span className="text-xs text-tray-600">Benchmarked</span>
+                            <span className="text-xs text-cream-600">Benchmarked</span>
                           )}
                         </TableCell>
                       </TableRow>

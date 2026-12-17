@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Building2, Check, Eye, EyeOff, KeyRound, Lock, Mail, User } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { ForkcastLogo } from '../components/ui/Logo';
-import { SeedTrayScene } from '../components/brand/SeedTrayScene';
 import { AUTH_CSS } from '../components/brand/authStyles';
+
+const Forkcast3D = lazy(() => import('../components/brand/Forkcast3D'));
 
 // 'create': start a new organization (you become its administrator).
 // 'join': join an existing one with an invite code from its administrator.
@@ -40,7 +41,7 @@ export const SignupPage: React.FC = () => {
   ];
   const strengthScore = criteria.filter((c) => c.ok).length;
   const strengthLabel = strengthScore === 4 ? 'Strong' : strengthScore === 3 ? 'Good' : strengthScore >= 1 ? 'Weak' : '';
-  const strengthColor = strengthScore === 4 ? '#2E7329' : strengthScore === 3 ? '#2F7352' : strengthScore === 2 ? '#C98912' : '#DF4F2E';
+  const strengthColor = strengthScore === 4 ? '#5C3B26' : strengthScore === 3 ? '#7A5137' : strengthScore === 2 ? '#C98912' : '#DF4F2E';
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -98,14 +99,18 @@ export const SignupPage: React.FC = () => {
 
       <section className="fc-auth-stage" aria-labelledby="fc-signup-headline">
         <div className="fc-auth-stage-inner">
-          <Link to="/login" className="fc-auth-brand" aria-label="Forkcast sign in">
+          <Link to="/" className="fc-auth-brand" aria-label="Forkcast home">
             <ForkcastLogo variant="dark" markSize={36} wordmarkClassName="text-[22px]" animated />
           </Link>
+          <div className="fc-auth-object">
+            <Suspense fallback={null}>
+              <Forkcast3D variant="stack" className="w-full h-full" />
+            </Suspense>
+          </div>
           <div className="fc-auth-copy">
             <h2 id="fc-signup-headline" className="fc-auth-headline">
               Set up your store room
-              <br />
-              <span>in one sitting.</span>
+              <span> in one sitting.</span>
             </h2>
             <ul className="fc-auth-points">
               <li>
@@ -121,12 +126,6 @@ export const SignupPage: React.FC = () => {
                 Your kitchen’s stock, menus and orders stay separate from every other organization.
               </li>
             </ul>
-          </div>
-          <div className="fc-auth-scene-full">
-            <SeedTrayScene />
-          </div>
-          <div className="fc-auth-scene-compact">
-            <SeedTrayScene compact />
           </div>
         </div>
       </section>
@@ -251,17 +250,17 @@ export const SignupPage: React.FC = () => {
                       <span
                         key={i}
                         className="h-1.5 rounded-full transition-colors duration-component"
-                        style={{ background: i < strengthScore ? strengthColor : '#DEE3DA' }}
+                        style={{ background: i < strengthScore ? strengthColor : '#EADFCD' }}
                       />
                     ))}
                   </div>
-                  <span className="text-xs font-semibold w-14 text-right" style={{ color: strengthScore ? strengthColor : '#5F6A60' }}>
+                  <span className="text-xs font-semibold w-14 text-right" style={{ color: strengthScore ? strengthColor : '#74644F' }}>
                     {strengthLabel}
                   </span>
                 </div>
                 <ul className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1">
                   {criteria.map((c) => (
-                    <li key={c.label} className={`flex items-center gap-1.5 text-[13px] ${c.ok ? 'text-leaf-700' : 'text-tray-500'}`}>
+                    <li key={c.label} className={`flex items-center gap-1.5 text-[13px] ${c.ok ? 'text-cocoa-700' : 'text-cream-500'}`}>
                       <Check size={13} strokeWidth={3} className={c.ok ? 'opacity-100' : 'opacity-30'} aria-hidden="true" />
                       {c.label}
                       <span className="sr-only">{c.ok ? '(met)' : '(not met)'}</span>

@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Check, Clock, Eye, EyeOff, Lock, Mail, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ForkcastLogo } from '../components/ui/Logo';
-import { SeedTrayScene } from '../components/brand/SeedTrayScene';
 import { AUTH_CSS } from '../components/brand/authStyles';
+
+// three.js loads in its own chunk after the form is on screen.
+const Forkcast3D = lazy(() => import('../components/brand/Forkcast3D'));
 
 type ModalKind = 'terms' | 'privacy' | 'support' | 'forgot';
 
@@ -21,7 +23,6 @@ export const LoginPage: React.FC = () => {
   const [capsLockActive, setCapsLockActive] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
-  const [nudge, setNudge] = useState(0);
 
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -188,27 +189,25 @@ export const LoginPage: React.FC = () => {
 
       <section className="fc-auth-stage" aria-labelledby="fc-auth-headline">
         <div className="fc-auth-stage-inner">
-          <Link to="/login" className="fc-auth-brand" aria-label="Forkcast home">
+          <Link to="/" className="fc-auth-brand" aria-label="Forkcast home">
             <ForkcastLogo variant="dark" markSize={36} wordmarkClassName="text-[22px]" animated />
           </Link>
+
+          <div className="fc-auth-object">
+            <Suspense fallback={null}>
+              <Forkcast3D variant="fork" className="w-full h-full" />
+            </Suspense>
+          </div>
 
           <div className="fc-auth-copy">
             <h2 id="fc-auth-headline" className="fc-auth-headline">
               Oldest batch out first.
-              <br />
-              <span>Next week’s order, already forecast.</span>
+              <span> Next week’s order, already forecast.</span>
             </h2>
             <p className="fc-auth-tagline">
               Forkcast tracks every delivery as a batch, tells your team which one to use first, and forecasts what the
               kitchen will need before it runs out.
             </p>
-          </div>
-
-          <div className="fc-auth-scene-full">
-            <SeedTrayScene nudge={nudge} />
-          </div>
-          <div className="fc-auth-scene-compact">
-            <SeedTrayScene compact />
           </div>
         </div>
       </section>
@@ -239,7 +238,7 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} noValidate onFocus={() => setNudge((n) => (n === 0 ? 1 : n))}>
+          <form onSubmit={handleSubmit} noValidate>
             <div className="fc-field">
               <label htmlFor="staff-email">Work email</label>
               <div className={`fc-input ${emailError ? 'has-error' : ''}`}>

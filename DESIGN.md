@@ -4,34 +4,37 @@ The source of truth for tokens is [`frontend/tailwind.config.js`](frontend/tailw
 
 ## World: the seed tray
 
-A store room is a seed tray. Every storage bay is a cell; every batch ages from sage (just received) to forest (settled) to turmeric (expiring this week). The batch that must go out first turns coral and carries a fork. The same visual runs through the login scene (`SeedTrayScene`), the dashboard (`StoreTray`), the empty and error states (`EmptyTray`) and the logo.
+A store room is a tray of cells. Every storage bay is a cell; every batch sits in biscuit (in date) until it turns turmeric (expiring this week). The batch that must go out first turns coral and carries a fork. The tray runs through the dashboard (`StoreTray`), the empty and error states (`EmptyTray`) and the logo.
 
-Mode: **Operate**. Staff open this at a goods-in counter or a store-room tablet, often in a hurry. Scanability and consistency beat decoration.
+Palette: **cookies and cream**, chosen by the owner, who doesn't want green anywhere. Chocolate for the brand and the dark stages, cream for surfaces, biscuit for healthy stock.
+
+Mode: **Operate** for the app. Staff open this at a goods-in counter or a store-room tablet, often in a hurry. Scanability and consistency beat decoration. The landing page (`LandingPage`) is **Persuade**.
 
 ## Colour
 
 | Role | Token | Hex |
 | --- | --- | --- |
-| Canvas (page) | `--surface-canvas` | `#EEF1EA` |
-| Card surface | `surface-card` | `#FBFCF9` |
-| Text | `tray-900` | `#17201B` |
-| Secondary text | `tray-600` | `#515B52` (passes 4.5:1 on canvas) |
-| Borders | `tray-200` | `#DEE3DA` |
-| Primary action | `forest-600` | `#1F5A40`, hover `forest-700` |
-| Rail (sidebar, auth stage) | n/a | `#0F2A1F` |
-| Healthy | `leaf-*` / `forest-*` | |
+| Canvas (page) | `--surface-canvas` | `#F4ECDF` |
+| Card surface | `surface-card` | `#FFFBF4` |
+| Text | `cream-900` | `#221A13` |
+| Secondary text | `cream-600` | `#5E5040`; `cream-500` `#74644F` is the lightest allowed (4.9:1 on canvas) |
+| Borders | `cream-200` | `#EADFCD` |
+| Primary action | `cocoa-600` | `#5C3B26`, hover `cocoa-700` |
+| Rail (sidebar), dark stages | n/a | `#22160F`, text on it `#FBF5EA` |
+| Healthy / in date | `cocoa-200` (biscuit) | `#D9BEA7` |
 | Expiring within 7 days | `turmeric-400` | `#E1A129` |
 | Use first / critical | `coral-400`, text `coral-700` | `#F16C4B`, `#9C311A` |
 
 Rules:
 - Coral means "act on this now". Don't use it for decoration, charts that aren't about risk, or brand flourishes.
-- Old Tailwind names (`neutral`, `slate`, `emerald`, `rose`, `amber`, `brand`, `accent`) are aliased onto the new scales so older markup still renders on-palette. Prefer the new names in new code.
+- No green. Old Tailwind names (`brand`, `accent`, `emerald`, `green`, `leaf` → `cocoa`; `neutral`, `slate`, `stone`, `gray` → `cream`; `rose`, `amber`) are aliased onto the palette scales so older markup still renders on-palette. Prefer the new names in new code.
 - Light theme only.
 
 ## Type
 
 - Display: **Bricolage Grotesque Variable** (`font-display`) for page titles, card titles, KPI numbers and the wordmark.
 - Body: **Hanken Grotesk Variable** (`font-sans`) for everything else.
+- Mono: **JetBrains Mono Variable** (`font-mono`) for the landing page's small uppercase section labels only.
 - Numbers in tables and KPIs use `tabular-nums`.
 - Page title 28 to 32px bold; card title 15px; body 14 to 15px; never below 11px.
 - Sentence case for titles, buttons and labels ("Issue stock", not "Issue Stock").
@@ -55,12 +58,13 @@ Rules:
 - Animate only `transform` and `opacity` (plus `clip-path` for the auth hand-off), so motion stays on the compositor.
 - `prefers-reduced-motion: reduce` turns off entrances, the tray ageing loop, count-ups and the hand-off; content appears in its final state.
 - The dashboard entrance plays once per visit, not on every navigation.
-- The signature scene pauses when the tab is hidden and has a visible pause button.
+- `Forkcast3D` (three.js, lazy-loaded) draws the glossy 3D objects on the landing page and the login and signup stages: `fork`, `stack` (crates) and `bars` (forecast). It renders only while on screen and the tab is visible, draws one still frame under reduced motion, and falls back to the flat logo mark without WebGL.
+- Landing sections reveal once on scroll (`data-reveal`), and the hero headline staggers in word by word.
 
 ## Components
 
-- Buttons: `.btn-primary` (forest), `.btn-secondary` (outlined), `.btn-ghost`, `.btn-destructive` (coral). The `Button` component in `components/ui` wraps them. Minimum target 36px on desktop, 44px for station actions.
-- Inputs: `.input-field` / `Input`; focus is a 2px forest ring. Errors use coral text and an icon, never colour alone.
+- Buttons: `.btn-primary` (chocolate), `.btn-secondary` (outlined), `.btn-ghost`, `.btn-destructive` (coral). The `Button` component in `components/ui` wraps them. Minimum target 36px on desktop, 44px for station actions.
+- Inputs: `.input-field` / `Input`; focus is a 2px chocolate ring. Errors use coral text and an icon, never colour alone.
 - Badges: `badge-healthy`, `badge-warning`, `badge-critical`, tinted fills with a dot.
 - `PageHeader` owns the page title, description, actions and `document.title` (`<Title> · Forkcast`).
 - `StatCard` shows a label, a value and an optional status dot. No sparkline unless it's real data.

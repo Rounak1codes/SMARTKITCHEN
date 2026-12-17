@@ -81,8 +81,8 @@ export const ChangePasswordModal: React.FC<Props> = ({ isOpen, onClose, isForced
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-      <div className="w-full max-w-md bg-white rounded-xl shadow-xl border border-[#DEE3DA] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div className="px-6 pt-6 pb-4 border-b border-[#DEE3DA] flex items-center justify-between">
+      <div className="w-full max-w-md bg-white rounded-xl shadow-xl border border-[#EADFCD] overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="px-6 pt-6 pb-4 border-b border-[#EADFCD] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-accent-50 text-accent-600 flex items-center justify-center border border-accent-100">
               <ShieldCheck className="w-4 h-4 stroke-[2]" />
@@ -101,7 +101,7 @@ export const ChangePasswordModal: React.FC<Props> = ({ isOpen, onClose, isForced
           {!isForced && (
             <button
               onClick={onClose}
-              className="text-tray-500 hover:text-neutral-700 text-sm p-1 rounded-md transition-colors"
+              className="text-cream-500 hover:text-neutral-700 text-sm p-1 rounded-md transition-colors"
             >
               ✕
             </button>
@@ -133,12 +133,12 @@ export const ChangePasswordModal: React.FC<Props> = ({ isOpen, onClose, isForced
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Enter current password"
                 required
-                className="w-full h-10 px-3 pr-10 text-sm bg-white border border-[#DEE3DA] rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-colors"
+                className="w-full h-10 px-3 pr-10 text-sm bg-white border border-[#EADFCD] rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowCurrent(!showCurrent)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-tray-500 hover:text-neutral-600 p-1"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-cream-500 hover:text-neutral-600 p-1"
                 aria-label={showCurrent ? 'Hide password' : 'Show password'}
               >
                 {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -156,12 +156,12 @@ export const ChangePasswordModal: React.FC<Props> = ({ isOpen, onClose, isForced
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="Enter new strong password"
                 required
-                className="w-full h-10 px-3 pr-10 text-sm bg-white border border-[#DEE3DA] rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-colors"
+                className="w-full h-10 px-3 pr-10 text-sm bg-white border border-[#EADFCD] rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowNew(!showNew)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-tray-500 hover:text-neutral-600 p-1"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-cream-500 hover:text-neutral-600 p-1"
                 aria-label={showNew ? 'Hide password' : 'Show password'}
               >
                 {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -201,12 +201,12 @@ export const ChangePasswordModal: React.FC<Props> = ({ isOpen, onClose, isForced
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-type new password"
                 required
-                className="w-full h-10 px-3 pr-10 text-sm bg-white border border-[#DEE3DA] rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-colors"
+                className="w-full h-10 px-3 pr-10 text-sm bg-white border border-[#EADFCD] rounded-lg text-neutral-900 placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-accent-500/20 focus:border-accent-500 transition-colors"
               />
               <button
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-tray-500 hover:text-neutral-600 p-1"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-cream-500 hover:text-neutral-600 p-1"
                 aria-label={showConfirm ? 'Hide password' : 'Show password'}
               >
                 {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

@@ -32,19 +32,19 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(({
 Card.displayName = 'Card';
 
 export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', children, ...props }) => (
-  <div className={`px-5 py-4 flex items-center justify-between gap-3 border-b border-tray-200 ${className}`} {...props}>
+  <div className={`px-5 py-4 flex items-center justify-between gap-3 border-b border-cream-200 ${className}`} {...props}>
     {children}
   </div>
 );
 
 export const CardTitle: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({ className = '', children, ...props }) => (
-  <h3 className={`font-display text-[15px] font-semibold text-tray-900 tracking-[-0.015em] ${className}`} {...props}>
+  <h3 className={`font-display text-[15px] font-semibold text-cream-900 tracking-[-0.015em] ${className}`} {...props}>
     {children}
   </h3>
 );
 
 export const CardDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement>> = ({ className = '', children, ...props }) => (
-  <p className={`text-[13px] text-tray-500 ${className}`} {...props}>
+  <p className={`text-[13px] text-cream-500 ${className}`} {...props}>
     {children}
   </p>
 );
@@ -56,7 +56,7 @@ export const CardContent: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ cl
 );
 
 export const CardFooter: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ className = '', children, ...props }) => (
-  <div className={`px-5 py-3.5 border-t border-tray-200 flex items-center justify-between text-xs text-[#5F6A60] ${className}`} {...props}>
+  <div className={`px-5 py-3.5 border-t border-cream-200 flex items-center justify-between text-xs text-[#74644F] ${className}`} {...props}>
     {children}
   </div>
 );

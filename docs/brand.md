@@ -6,7 +6,7 @@
 
 ## 1. The mark
 
-The mark lives at [`frontend/assets/brand/logo.svg`](../frontend/assets/brand/logo.svg): a forest-green rounded tile holding an ivory fork. Its four tines rise left to right like a small bar chart, and the tallest tine is coral. It means "the oldest batch goes out first" (the fork) and "demand, forecast ahead" (the rising bars).
+The mark lives at [`frontend/assets/brand/logo.svg`](../frontend/assets/brand/logo.svg): a chocolate rounded tile holding a cream fork. Its four tines rise left to right like a small bar chart, and the tallest tine is coral. It means "the oldest batch goes out first" (the fork) and "demand, forecast ahead" (the rising bars).
 
 In React code, import from [`frontend/src/components/ui/Logo.tsx`](../frontend/src/components/ui/Logo.tsx): `ForkcastLogoMark` for the icon, `ForkcastLogo` for the lockup. Don't paste the SVG inline anywhere else.
 
@@ -16,15 +16,18 @@ In React code, import from [`frontend/src/components/ui/Logo.tsx`](../frontend/s
 
 | Token | Hex | Role |
 | :--- | :--- | :--- |
-| `forest-600` | `#1F5A40` | Mark tile, primary buttons, links, focus rings |
-| Rail | `#0F2A1F` | Sidebar rail, auth stage, dark lockup background |
-| Ivory | `#F4F6EF` | Fork in the mark, text on forest |
-| Canvas | `#EEF1EA` | Page background |
-| `tray-900` (charcoal) | `#17201B` | Headings and body text |
+| `cocoa-600` (chocolate) | `#5C3B26` | Mark tile, primary buttons, links, focus rings |
+| Rail | `#22160F` | Sidebar rail, dark stages, dark lockup background |
+| Cream | `#FBF5EA` | Fork in the mark, text on chocolate |
+| Canvas | `#F4ECDF` | Page background |
+| `cream-900` (espresso) | `#221A13` | Headings and body text |
+| `cocoa-200` (biscuit) | `#D9BEA7` | In-date stock |
 | `coral-400` | `#F16C4B` | The fourth tine; "use first" batches |
 | `turmeric-400` | `#E1A129` | Expiring within 7 days |
 
-Full scales (50 to 950) for forest, tray, leaf, coral and turmeric are in [`frontend/tailwind.config.js`](../frontend/tailwind.config.js).
+The palette is cookies and cream. Don't use green.
+
+Full scales (50 to 950) for cocoa, cream, coral and turmeric are in [`frontend/tailwind.config.js`](../frontend/tailwind.config.js).
 
 Coral is reserved: in the product it marks only the batch to use first and critical states. Don't use it for decoration.
 
@@ -34,7 +37,7 @@ Coral is reserved: in the product it marks only the batch to use first and criti
 
 - **Display / wordmark**: Bricolage Grotesque Variable, bold, tracking about `-0.02em` (`@fontsource-variable/bricolage-grotesque`).
 - **Body / UI**: Hanken Grotesk Variable (`@fontsource-variable/hanken-grotesk`).
-- The wordmark is a single word, "Forkcast", in one colour (charcoal on light, ivory on dark).
+- The wordmark is a single word, "Forkcast", in one colour (espresso on light, cream on dark).
 
 ---
 

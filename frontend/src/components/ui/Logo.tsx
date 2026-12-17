@@ -20,8 +20,8 @@ export const ForkcastLogoMark: React.FC<LogoMarkProps> = ({
 }) => {
   const isMono = variant === 'mono';
   const isDark = variant === 'dark';
-  const tile = isMono ? 'currentColor' : isDark ? '#F4F6EF' : '#1F5A40';
-  const fork = isMono ? '#FFFFFF' : isDark ? '#1F5A40' : '#F4F6EF';
+  const tile = isMono ? 'currentColor' : isDark ? '#FBF5EA' : '#5C3B26';
+  const fork = isMono ? '#FFFFFF' : isDark ? '#5C3B26' : '#FBF5EA';
   const peak = isMono ? '#FFFFFF' : '#F16C4B';
   const tine = (delay: number): React.CSSProperties | undefined =>
     animated
@@ -71,7 +71,7 @@ export const ForkcastLogo: React.FC<LogoProps> = ({
   className = '',
   animated = false,
 }) => {
-  const color = variant === 'mono' ? 'currentColor' : variant === 'dark' ? '#F4F6EF' : '#123A2A';
+  const color = variant === 'mono' ? 'currentColor' : variant === 'dark' ? '#FBF5EA' : '#382317';
   return (
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <ForkcastLogoMark size={markSize} variant={variant} animated={animated} />

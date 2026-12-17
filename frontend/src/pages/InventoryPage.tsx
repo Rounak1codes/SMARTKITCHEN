@@ -161,7 +161,7 @@ export const InventoryPage: React.FC = () => {
               onChange={(e) => setSearch(e.target.value)}
               icon={<Search className="w-3.5 h-3.5" />}
               actionRight={search ? (
-                <button onClick={() => setSearch('')} className="text-tray-500 hover:text-[#17201B] cursor-pointer">
+                <button onClick={() => setSearch('')} className="text-cream-500 hover:text-[#221A13] cursor-pointer">
                   <X className="w-3.5 h-3.5" />
                 </button>
               ) : undefined}
@@ -215,7 +215,7 @@ export const InventoryPage: React.FC = () => {
               variant="ghost"
               size="sm"
               onClick={() => setDense(!dense)}
-              className="text-[#515B52]"
+              className="text-[#5E5040]"
               title="Toggle Row Density"
               icon={<SlidersHorizontal className="w-3.5 h-3.5" />}
             >
@@ -267,7 +267,7 @@ export const InventoryPage: React.FC = () => {
                     <React.Fragment key={item.id}>
                       <TableRow
                         onClick={() => setExpandedItemId(isExpanded ? null : item.id)}
-                        className={`cursor-pointer ${isExpanded ? 'bg-[#F6F8F4]' : ''}`}
+                        className={`cursor-pointer ${isExpanded ? 'bg-[#FCF8F1]' : ''}`}
                       >
                         <TableCell className={rowPadding}>
                           <div className="flex items-center gap-3">
@@ -284,22 +284,22 @@ export const InventoryPage: React.FC = () => {
                         </TableCell>
 
                         <TableCell className={rowPadding}>
-                          <span className="capitalize text-[#515B52] text-xs font-medium">
+                          <span className="capitalize text-[#5E5040] text-xs font-medium">
                             {item.category}
                           </span>
                         </TableCell>
 
                         <TableCell numeric className={rowPadding}>
-                          <span className="font-semibold text-[#17201B]">
+                          <span className="font-semibold text-[#221A13]">
                             {item.usable_stock}
                           </span>
-                          <span className="text-xs text-[#646F66] ml-1">
+                          <span className="text-xs text-[#74644F] ml-1">
                             {item.unit}
                           </span>
                         </TableCell>
 
                         <TableCell numeric className={rowPadding}>
-                          <span className="text-[#515B52]">
+                          <span className="text-[#5E5040]">
                             {item.reorder_level} {item.unit}
                           </span>
                         </TableCell>
@@ -309,20 +309,20 @@ export const InventoryPage: React.FC = () => {
                         </TableCell>
 
                         <TableCell numeric className={rowPadding}>
-                          <span className="font-semibold text-[#17201B]">
+                          <span className="font-semibold text-[#221A13]">
                             ₹{Math.round(item.stock_value || 0).toLocaleString('en-IN')}
                           </span>
                         </TableCell>
 
                         <TableCell className={rowPadding}>
-                          <span className="text-[#515B52] text-xs flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-tray-500" />
+                          <span className="text-[#5E5040] text-xs flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-cream-500" />
                             <span>{item.storage_location || 'General Store'}</span>
                           </span>
                         </TableCell>
 
                         <TableCell align="right" className={rowPadding}>
-                          <span className="inline-flex items-center gap-1.5 text-[#515B52] font-medium text-xs group-hover:text-accent-600">
+                          <span className="inline-flex items-center gap-1.5 text-[#5E5040] font-medium text-xs group-hover:text-accent-600">
                             <span>{item.batches?.length || 0}</span>
                             {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                           </span>
@@ -331,10 +331,10 @@ export const InventoryPage: React.FC = () => {
 
                       {/* Inline Expandable Batches Sub-Table */}
                       {isExpanded && (
-                        <TableRow className="bg-[#F6F8F4] hover:bg-[#F6F8F4]">
-                          <TableCell colSpan={8} className="p-0 border-y border-[#DEE3DA]">
-                            <div className="p-5 bg-[#F6F8F4] space-y-3">
-                              <div className="flex items-center justify-between text-xs font-semibold text-[#3C453E] pb-1">
+                        <TableRow className="bg-[#FCF8F1] hover:bg-[#FCF8F1]">
+                          <TableCell colSpan={8} className="p-0 border-y border-[#EADFCD]">
+                            <div className="p-5 bg-[#FCF8F1] space-y-3">
+                              <div className="flex items-center justify-between text-xs font-semibold text-[#463B2F] pb-1">
                                 <span>Active FEFO Batches for {item.name} (Ordered by Earliest Expiry):</span>
                                 <span className="text-xs font-normal text-neutral-500">
                                   Preferred Supplier: {item.preferred_supplier || 'Central Mandi / KMF'}
@@ -342,13 +342,13 @@ export const InventoryPage: React.FC = () => {
                               </div>
 
                               {(!item.batches || item.batches.length === 0) ? (
-                                <div className="p-6 text-center text-xs text-[#646F66] bg-white rounded-lg border border-[#DEE3DA]">
+                                <div className="p-6 text-center text-xs text-[#74644F] bg-white rounded-lg border border-[#EADFCD]">
                                   No active batches recorded for this item.
                                 </div>
                               ) : (
-                                <div className="rounded-lg border border-[#DEE3DA] overflow-hidden bg-white shadow-xs">
+                                <div className="rounded-lg border border-[#EADFCD] overflow-hidden bg-white shadow-xs">
                                   <table className="w-full text-left text-xs">
-                                    <thead className="bg-[#F6F8F4] border-b border-[#DEE3DA] text-[#515B52] font-semibold text-xs">
+                                    <thead className="bg-[#FCF8F1] border-b border-[#EADFCD] text-[#5E5040] font-semibold text-xs">
                                       <tr>
                                         <th className="py-2.5 px-3.5">Batch Number</th>
                                         <th className="py-2.5 px-3.5">Received Date</th>
@@ -359,20 +359,20 @@ export const InventoryPage: React.FC = () => {
                                         <th className="py-2.5 px-3.5 text-right">Unit Cost</th>
                                       </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-[#EDF0EA]">
+                                    <tbody className="divide-y divide-[#F5EDE0]">
                                       {item.batches.map((b: any) => {
                                         const days = b.days_until_expiry;
                                         return (
-                                          <tr key={b.id} className="hover:bg-[#F6F8F4]">
+                                          <tr key={b.id} className="hover:bg-[#FCF8F1]">
                                             <td className="py-2.5 px-3.5">
-                                              <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#EDF0EA] text-[#3C453E] border border-[#DEE3DA]">
+                                              <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-[#F5EDE0] text-[#463B2F] border border-[#EADFCD]">
                                                 #{b.batch_number}
                                               </span>
                                             </td>
-                                            <td className="py-2.5 px-3.5 text-[#515B52] tabular-nums">
+                                            <td className="py-2.5 px-3.5 text-[#5E5040] tabular-nums">
                                               {b.received_date}
                                             </td>
-                                            <td className="py-2.5 px-3.5 text-[#17201B] tabular-nums font-medium">
+                                            <td className="py-2.5 px-3.5 text-[#221A13] tabular-nums font-medium">
                                               {b.expiry_date}
                                             </td>
                                             <td className="py-2.5 px-3.5">
@@ -386,13 +386,13 @@ export const InventoryPage: React.FC = () => {
                                                 <span>{days < 0 ? 'Expired' : `${days}d left`}</span>
                                               </span>
                                             </td>
-                                            <td className="py-2.5 px-3.5 text-right font-semibold text-[#17201B] tabular-nums">
+                                            <td className="py-2.5 px-3.5 text-right font-semibold text-[#221A13] tabular-nums">
                                               {b.quantity} {item.unit}
                                             </td>
-                                            <td className="py-2.5 px-3.5 text-[#515B52]">
+                                            <td className="py-2.5 px-3.5 text-[#5E5040]">
                                               {b.storage_location || item.storage_location || 'Bay 1'}
                                             </td>
-                                            <td className="py-2.5 px-3.5 text-right text-[#515B52] tabular-nums">
+                                            <td className="py-2.5 px-3.5 text-right text-[#5E5040] tabular-nums">
                                               ₹{b.cost_per_unit || item.cost_per_unit}
                                             </td>
                                           </tr>
@@ -411,7 +411,7 @@ export const InventoryPage: React.FC = () => {
                 })}
               </TableBody>
             </Table>
-            <div className="px-5 py-3 border-t border-[#DEE3DA] flex items-center justify-between text-xs text-[#515B52] bg-white">
+            <div className="px-5 py-3 border-t border-[#EADFCD] flex items-center justify-between text-xs text-[#5E5040] bg-white">
               <span>Showing {items.length} inventory items</span>
               <span className="text-xs text-neutral-500">Click any row to inspect active batches</span>
             </div>
@@ -422,12 +422,12 @@ export const InventoryPage: React.FC = () => {
       {/* Add Item Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/25 p-4">
-          <div className="w-full max-w-lg bg-white border border-[#DEE3DA] rounded-2xl shadow-[0_20px_40px_-15px_rgba(18, 32, 26,0.15)] p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#EDF0EA]">
-              <h3 className="font-semibold text-sm text-[#17201B]">
+          <div className="w-full max-w-lg bg-white border border-[#EADFCD] rounded-2xl shadow-[0_20px_40px_-15px_rgba(34, 22, 15,0.15)] p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#F5EDE0]">
+              <h3 className="font-semibold text-sm text-[#221A13]">
                 Register New Catalog Item
               </h3>
-              <button onClick={() => setShowAddModal(false)} className="text-tray-500 hover:text-[#17201B] cursor-pointer">
+              <button onClick={() => setShowAddModal(false)} className="text-cream-500 hover:text-[#221A13] cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -494,7 +494,7 @@ export const InventoryPage: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-3 flex justify-end gap-2.5 border-t border-[#EDF0EA]">
+              <div className="pt-3 flex justify-end gap-2.5 border-t border-[#F5EDE0]">
                 <Button variant="ghost" size="md" type="button" onClick={() => setShowAddModal(false)}>
                   Cancel
                 </Button>

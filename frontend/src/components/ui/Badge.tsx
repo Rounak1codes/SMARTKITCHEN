@@ -10,11 +10,11 @@ export interface StatusDotProps {
 
 export const StatusDot: React.FC<StatusDotProps> = ({ status, pulse = false, className = '' }) => {
   const dotColor = {
-    healthy: 'bg-[#2E7329]',
+    healthy: 'bg-[#5C3B26]',
     warning: 'bg-[#7E530C]',
     critical: 'bg-[#C13D20]',
-    neutral: 'bg-[#646F66]',
-    accent: 'bg-[#1F5A40]',
+    neutral: 'bg-[#74644F]',
+    accent: 'bg-[#5C3B26]',
   }[status];
 
   return (
@@ -42,9 +42,9 @@ export const Badge: React.FC<BadgeProps> = ({
 }) => {
   const statusStyles = {
     healthy: {
-      subtle: 'bg-white/75 text-[#2E7329] border-[#2E7329]/35 shadow-xs',
-      outline: 'border-[#2E7329]/40 text-[#2E7329]',
-      dot: 'text-[#2E7329]',
+      subtle: 'bg-white/75 text-[#5C3B26] border-[#5C3B26]/35 shadow-xs',
+      outline: 'border-[#5C3B26]/40 text-[#5C3B26]',
+      dot: 'text-[#5C3B26]',
     },
     warning: {
       subtle: 'bg-white/75 text-[#7E530C] border-[#7E530C]/35 shadow-xs',
@@ -57,14 +57,14 @@ export const Badge: React.FC<BadgeProps> = ({
       dot: 'text-[#C13D20]',
     },
     neutral: {
-      subtle: 'bg-white/75 text-[#515B52] border-[#515B52]/30 shadow-xs',
-      outline: 'border-[#515B52]/35 text-[#515B52]',
-      dot: 'text-[#515B52]',
+      subtle: 'bg-white/75 text-[#5E5040] border-[#5E5040]/30 shadow-xs',
+      outline: 'border-[#5E5040]/35 text-[#5E5040]',
+      dot: 'text-[#5E5040]',
     },
     accent: {
-      subtle: 'bg-white/75 text-[#1F5A40] border-[#1F5A40]/35 shadow-xs',
-      outline: 'border-[#1F5A40]/40 text-[#1F5A40]',
-      dot: 'text-[#1F5A40]',
+      subtle: 'bg-white/75 text-[#5C3B26] border-[#5C3B26]/35 shadow-xs',
+      outline: 'border-[#5C3B26]/40 text-[#5C3B26]',
+      dot: 'text-[#5C3B26]',
     },
   }[status];
 

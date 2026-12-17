@@ -1,6 +1,6 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292 64" width="292" height="64" role="img" aria-label="Forkcast">
-  <rect width="64" height="64" rx="15" fill="#F4F6EF"/>
-  <rect x="18.25" y="19" width="5" height="14" rx="2.5" fill="#1F5A40"/><rect x="25.75" y="15.5" width="5" height="17.5" rx="2.5" fill="#1F5A40"/><rect x="33.25" y="12" width="5" height="21" rx="2.5" fill="#1F5A40"/><rect x="40.75" y="8.5" width="5" height="24.5" rx="2.5" fill="#F16C4B"/>
-  <path d="M18.25 30h27.5v2.5a8.5 8.5 0 0 1-8.5 8.5H34.5v12.5a2.5 2.5 0 0 1-5 0V41h-2.75a8.5 8.5 0 0 1-8.5-8.5z" fill="#1F5A40"/>
-  <text x="80" y="45" font-family="'Bricolage Grotesque', 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif" font-size="40" font-weight="700" letter-spacing="-1.4" fill="#F4F6EF">Forkcast</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292 64" width="292" height="64" role="img" aria-label="Forkcast">
+  <rect width="64" height="64" rx="15" fill="#FBF5EA"/>
+  <rect x="18.25" y="19" width="5" height="14" rx="2.5" fill="#5C3B26"/><rect x="25.75" y="15.5" width="5" height="17.5" rx="2.5" fill="#5C3B26"/><rect x="33.25" y="12" width="5" height="21" rx="2.5" fill="#5C3B26"/><rect x="40.75" y="8.5" width="5" height="24.5" rx="2.5" fill="#F16C4B"/>
+  <path d="M18.25 30h27.5v2.5a8.5 8.5 0 0 1-8.5 8.5H34.5v12.5a2.5 2.5 0 0 1-5 0V41h-2.75a8.5 8.5 0 0 1-8.5-8.5z" fill="#5C3B26"/>
+  <text x="80" y="45" font-family="'Bricolage Grotesque', 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif" font-size="40" font-weight="700" letter-spacing="-1.4" fill="#FBF5EA">Forkcast</text>
 </svg>

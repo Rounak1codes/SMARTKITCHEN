@@ -21,7 +21,7 @@ export const ImpactPage: React.FC = () => {
 
   if (loading || !data) {
     return (
-      <div className="py-24 text-center text-xs text-tray-500 font-medium">
+      <div className="py-24 text-center text-xs text-cream-500 font-medium">
         Loading evaluation targets and impact benchmarks...
       </div>
     );
@@ -162,7 +162,7 @@ export const ImpactPage: React.FC = () => {
               <CardHeader>
                 <div className="flex items-start justify-between w-full">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-[#1F5A40]" />
+                    <ShieldCheck className="w-4 h-4 text-[#5C3B26]" />
                     <CardTitle className="text-sm">Digital Auditing</CardTitle>
                   </div>
                   <Badge status="neutral">SDG 9</Badge>

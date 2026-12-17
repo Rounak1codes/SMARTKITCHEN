@@ -21,8 +21,8 @@ const SLOTS = 28;
 // `ink` is the text colour that passes WCAG AA on top of `fill`.
 export function batchTone(daysLeft: number): { fill: string; ink: string; label: string; badge: string } {
   if (daysLeft <= 3) return { fill: '#C13D20', ink: '#FFFFFF', label: 'Use first', badge: 'badge-critical' };
-  if (daysLeft <= 7) return { fill: '#E1A129', ink: '#17201B', label: 'Expiring soon', badge: 'badge-warning' };
-  return { fill: '#B4D1BE', ink: '#17201B', label: 'In date', badge: 'badge-healthy' };
+  if (daysLeft <= 7) return { fill: '#E1A129', ink: '#221A13', label: 'Expiring soon', badge: 'badge-warning' };
+  return { fill: '#D9BEA7', ink: '#221A13', label: 'In date', badge: 'badge-healthy' };
 }
 
 const inr = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
@@ -52,8 +52,8 @@ export const StoreTray: React.FC<StoreTrayProps> = ({ batches, onIssue, animate 
           <span style={{ height: '70%', animation: 'none' }} />
           <span style={{ height: '100%', animation: 'none' }} />
         </div>
-        <p className="font-display text-lg font-semibold text-tray-900">Nothing expires in the next two weeks</p>
-        <p className="mt-1 text-sm text-tray-600 max-w-sm">
+        <p className="font-display text-lg font-semibold text-cream-900">Nothing expires in the next two weeks</p>
+        <p className="mt-1 text-sm text-cream-600 max-w-sm">
           Batches appear here as they come within 14 days of expiry, oldest first.
         </p>
       </div>
@@ -66,8 +66,8 @@ export const StoreTray: React.FC<StoreTrayProps> = ({ batches, onIssue, animate 
     <div className="grid lg:grid-cols-[minmax(0,1fr)_260px] gap-5 lg:gap-6 p-5">
       <div>
         <div
-          className="grid grid-cols-7 gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-[14px] bg-[#E3E8DF]"
-          style={{ boxShadow: 'inset 0 2px 4px rgba(13,43,31,0.10), inset 0 -1px 0 rgba(255,255,255,0.6)' }}
+          className="grid grid-cols-7 gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-[14px] bg-[#EFE5D6]"
+          style={{ boxShadow: 'inset 0 2px 4px rgba(38,24,16,0.10), inset 0 -1px 0 rgba(255,255,255,0.6)' }}
           role="list"
           aria-label="Batches expiring in the next 14 days, first to use first"
         >
@@ -87,8 +87,8 @@ export const StoreTray: React.FC<StoreTrayProps> = ({ batches, onIssue, animate 
                 aria-pressed={isSel}
                 aria-label={`${b.item_name}, batch ${b.batch_number}, ${b.quantity} ${b.unit}, ${b.days_left} days left`}
                 title={`${b.item_name} · ${b.days_left}d left`}
-                className={`group relative aspect-[1/0.92] rounded-lg overflow-hidden bg-[#F6F8F4] text-left transition-[transform,box-shadow] duration-micro ease-out hover:-translate-y-0.5 focus-visible:outline-none ${
-                  isSel ? 'ring-2 ring-forest-800 ring-offset-2 ring-offset-[#E3E8DF]' : 'hover:shadow-elevated'
+                className={`group relative aspect-[1/0.92] rounded-lg overflow-hidden bg-[#FCF8F1] text-left transition-[transform,box-shadow] duration-micro ease-out hover:-translate-y-0.5 focus-visible:outline-none ${
+                  isSel ? 'ring-2 ring-cocoa-800 ring-offset-2 ring-offset-[#EFE5D6]' : 'hover:shadow-elevated'
                 }`}
                 style={{
                   boxShadow: isFirst && !isSel ? '0 0 0 2px #C13D20' : undefined,
@@ -106,7 +106,7 @@ export const StoreTray: React.FC<StoreTrayProps> = ({ batches, onIssue, animate 
                 <span className="absolute left-1.5 right-1 bottom-1 text-[10px] sm:text-[11px] font-semibold leading-tight truncate hidden sm:block" style={{ color: t.ink }}>
                   {b.item_name}
                 </span>
-                <span className="absolute top-1 right-1.5 text-[10px] font-bold tabular-nums text-tray-700">
+                <span className="absolute top-1 right-1.5 text-[10px] font-bold tabular-nums text-cream-700">
                   {b.days_left}d
                 </span>
                 {isFirst && (
@@ -127,49 +127,49 @@ export const StoreTray: React.FC<StoreTrayProps> = ({ batches, onIssue, animate 
             <span
               key={`empty-${i}`}
               aria-hidden="true"
-              className="aspect-[1/0.92] rounded-lg border border-dashed border-tray-300/80"
+              className="aspect-[1/0.92] rounded-lg border border-dashed border-cream-300/80"
             />
           ))}
         </div>
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-medium text-tray-600" aria-hidden="true">
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-medium text-cream-600" aria-hidden="true">
           <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm bg-coral-600" />3 days or less</span>
           <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm bg-turmeric-400" />4 to 7 days</span>
-          <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm bg-forest-200 ring-1 ring-inset ring-forest-300" />8 to 14 days</span>
+          <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm bg-cocoa-200 ring-1 ring-inset ring-cocoa-300" />8 to 14 days</span>
           <span className="inline-flex items-center gap-1.5">Taller fill = closer to expiry</span>
         </div>
       </div>
 
       {/* Selected batch: defaults to the one to use first */}
-      <div className="rounded-xl border border-tray-200 bg-white p-4 flex flex-col" aria-live="polite">
+      <div className="rounded-xl border border-cream-200 bg-white p-4 flex flex-col" aria-live="polite">
         <div className="flex items-center justify-between gap-2">
           <span className={tone.badge}>{selected.id === shown[0].id ? 'Use first' : tone.label}</span>
-          <span className="text-xs text-tray-500 tabular-nums">
+          <span className="text-xs text-cream-500 tabular-nums">
             {selected.days_left === 0 ? 'Expires today' : `${selected.days_left} day${selected.days_left === 1 ? '' : 's'} left`}
           </span>
         </div>
-        <p className="mt-3 font-display text-xl font-semibold leading-tight tracking-[-0.02em] text-tray-900">
+        <p className="mt-3 font-display text-xl font-semibold leading-tight tracking-[-0.02em] text-cream-900">
           {selected.item_name}
         </p>
         <dl className="mt-3 space-y-2 text-[13px]">
           <div className="flex justify-between gap-3">
-            <dt className="text-tray-500">Batch</dt>
-            <dd className="font-mono text-tray-800 truncate">#{selected.batch_number}</dd>
+            <dt className="text-cream-500">Batch</dt>
+            <dd className="font-mono text-cream-800 truncate">#{selected.batch_number}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="text-tray-500">On hand</dt>
-            <dd className="font-semibold text-tray-900 tabular-nums">
+            <dt className="text-cream-500">On hand</dt>
+            <dd className="font-semibold text-cream-900 tabular-nums">
               {selected.quantity} {selected.unit}
             </dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="text-tray-500">Value at risk</dt>
-            <dd className="font-semibold text-tray-900 tabular-nums">{inr(selected.cost_loss_risk)}</dd>
+            <dt className="text-cream-500">Value at risk</dt>
+            <dd className="font-semibold text-cream-900 tabular-nums">{inr(selected.cost_loss_risk)}</dd>
           </div>
           {selected.location && (
             <div className="flex justify-between gap-3">
-              <dt className="text-tray-500">Bay</dt>
-              <dd className="text-tray-800 inline-flex items-center gap-1 truncate">
-                <MapPin className="w-3.5 h-3.5 text-tray-500" aria-hidden="true" />
+              <dt className="text-cream-500">Bay</dt>
+              <dd className="text-cream-800 inline-flex items-center gap-1 truncate">
+                <MapPin className="w-3.5 h-3.5 text-cream-500" aria-hidden="true" />
                 {selected.location}
               </dd>
             </div>

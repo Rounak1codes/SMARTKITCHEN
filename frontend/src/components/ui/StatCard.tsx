@@ -41,21 +41,21 @@ export const StatCard: React.FC<StatCardProps> = ({
 
   const good = delta?.invertColor ? delta?.trend === 'down' : delta?.trend === 'up';
   const bad = delta?.invertColor ? delta?.trend === 'up' : delta?.trend === 'down';
-  const deltaColor = good ? 'text-leaf-700' : bad ? 'text-coral-700' : 'text-tray-600';
+  const deltaColor = good ? 'text-cocoa-700' : bad ? 'text-coral-700' : 'text-cream-600';
 
   return (
     <div className={`stat-card flex flex-col justify-between h-full min-h-[128px] ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-tray-600">{label}</span>
+        <span className="text-[13px] font-medium text-cream-600">{label}</span>
         <span className="flex items-center gap-1.5 flex-shrink-0">
-          {icon && <span className="w-6 h-6 rounded-md bg-tray-100 text-tray-600 grid place-items-center">{icon}</span>}
+          {icon && <span className="w-6 h-6 rounded-md bg-cream-100 text-cream-600 grid place-items-center">{icon}</span>}
           {statusDot && <StatusDot status={statusDot} />}
         </span>
       </div>
 
       <div className="flex items-baseline gap-1.5 my-2 min-w-0">
         <span
-          className={`font-display font-semibold text-tray-900 tabular-nums ${
+          className={`font-display font-semibold text-cream-900 tabular-nums ${
             isWordy
               ? 'text-[22px] leading-tight tracking-[-0.02em] break-words'
               : 'text-[32px] leading-none tracking-[-0.03em] whitespace-nowrap'
@@ -63,10 +63,10 @@ export const StatCard: React.FC<StatCardProps> = ({
         >
           {displayValue}
         </span>
-        {unit && <span className="text-[13px] text-tray-500 whitespace-nowrap">{unit}</span>}
+        {unit && <span className="text-[13px] text-cream-500 whitespace-nowrap">{unit}</span>}
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap text-[12.5px] text-tray-600 min-h-[18px]">
+      <div className="flex items-center gap-1.5 flex-wrap text-[12.5px] text-cream-600 min-h-[18px]">
         {delta && (
           <span className={`inline-flex items-center gap-0.5 font-semibold tabular-nums ${deltaColor}`}>
             {delta.trend === 'up' ? <TrendingUp className="w-3.5 h-3.5" /> : delta.trend === 'down' ? <TrendingDown className="w-3.5 h-3.5" /> : null}

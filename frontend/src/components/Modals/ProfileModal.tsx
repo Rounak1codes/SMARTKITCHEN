@@ -21,7 +21,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
 
   const roleConfig: Record<UserRole, { label: string; badgeColor: string }> = {
     administrator: { label: 'System Administrator', badgeColor: 'bg-purple-50 text-purple-700 border-purple-200' },
-    kitchen_manager: { label: 'Kitchen Manager', badgeColor: 'bg-[#D8E8DD] text-[#1F5A40] border-[#B4D1BE]' },
+    kitchen_manager: { label: 'Kitchen Manager', badgeColor: 'bg-[#ECDDD0] text-[#5C3B26] border-[#D9BEA7]' },
     store_operator: { label: 'Store Operator', badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   };
 
@@ -47,12 +47,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-4 border-b border-slate-200/60">
-            <h2 id="profile-modal-title" className="text-base font-semibold text-[#17201B]">
+            <h2 id="profile-modal-title" className="text-base font-semibold text-[#221A13]">
               User Profile
             </h2>
             <button
               onClick={onClose}
-              className="w-7 h-7 rounded-lg text-[#515B52] hover:text-[#17201B] hover:bg-white/70 flex items-center justify-center transition-colors cursor-pointer"
+              className="w-7 h-7 rounded-lg text-[#5E5040] hover:text-[#221A13] hover:bg-white/70 flex items-center justify-center transition-colors cursor-pointer"
               aria-label="Close profile"
             >
               <X className="w-4 h-4" />
@@ -62,15 +62,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
           {/* Profile Card */}
           <div className="py-5 space-y-4">
             <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-full bg-[#D8E8DD] text-[#1F5A40] border border-[#B4D1BE] flex items-center justify-center text-xl font-semibold select-none flex-shrink-0">
+              <div className="w-14 h-14 rounded-full bg-[#ECDDD0] text-[#5C3B26] border border-[#D9BEA7] flex items-center justify-center text-xl font-semibold select-none flex-shrink-0">
                 {userInitial}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-base font-semibold text-[#17201B] truncate">
+                <div className="text-base font-semibold text-[#221A13] truncate">
                   {user?.name || 'Staff User'}
                 </div>
-                <div className="text-xs text-[#515B52] truncate mt-0.5 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#646F66]" />
+                <div className="text-xs text-[#5E5040] truncate mt-0.5 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[#74644F]" />
                   <span>{user?.email || 'Signed in'}</span>
                 </div>
                 <div className="mt-2">
@@ -83,9 +83,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
 
             {/* Account Details Box */}
             <div className="rounded-xl border border-[var(--glass-stroke)] bg-white/50 p-3.5 space-y-2 text-xs">
-              <div className="flex items-center justify-between text-[#515B52]">
+              <div className="flex items-center justify-between text-[#5E5040]">
                 <span className="flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-[#646F66]" />
+                  <Shield className="w-3.5 h-3.5 text-[#74644F]" />
                   <span>Account Status</span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
@@ -93,12 +93,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ isOpen, onClose, onL
                   Active
                 </span>
               </div>
-              <div className="flex items-center justify-between text-[#515B52]">
+              <div className="flex items-center justify-between text-[#5E5040]">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#646F66]" />
+                  <Clock className="w-3.5 h-3.5 text-[#74644F]" />
                   <span>Session Telemetry</span>
                 </span>
-                <span className="font-medium text-[#17201B]">Authenticated</span>
+                <span className="font-medium text-[#221A13]">Authenticated</span>
               </div>
             </div>
           </div>

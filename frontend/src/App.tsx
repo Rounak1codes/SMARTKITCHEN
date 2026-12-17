@@ -22,9 +22,10 @@ const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m
 const SignupPage = lazy(() => import('./pages/SignupPage').then(m => ({ default: m.SignupPage })));
 const ForbiddenPage = lazy(() => import('./pages/ForbiddenPage').then(m => ({ default: m.ForbiddenPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
+const LandingPage = lazy(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })));
 
 const RouteLoadingFallback = () => (
-  <div role="status" className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-sm text-tray-600">
+  <div role="status" className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-sm text-cream-600">
     <ForkcastLogo markSize={40} wordmarkClassName="text-[22px]" />
     <span>Loading…</span>
   </div>
@@ -56,7 +57,7 @@ const ProtectedRoute: React.FC<GuardProps> = ({ children, allowedRoles }) => {
   return <>{children}</>;
 };
 
-// Root entry redirect based on authenticated role
+// Root entry: landing page for visitors, the app for signed-in users
 const RootRedirect: React.FC = () => {
   const { isAuthenticated, isLoading, role } = useAuth();
 
@@ -65,7 +66,7 @@ const RootRedirect: React.FC = () => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <LandingPage />;
   }
 
   if (role === 'store_operator') {

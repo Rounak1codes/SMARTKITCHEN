@@ -5,7 +5,7 @@ export const Table = React.forwardRef<HTMLTableElement, React.TableHTMLAttribute
   children,
   ...props
 }, ref) => (
-  <div className="w-full overflow-x-auto rounded-xl border border-[#DEE3DA] bg-white shadow-[0_1px_2px_rgba(18, 32, 26,0.04)]">
+  <div className="w-full overflow-x-auto rounded-xl border border-[#EADFCD] bg-white shadow-[0_1px_2px_rgba(34, 22, 15,0.04)]">
     <table ref={ref} className={`w-full text-left text-sm ${className}`} {...props}>
       {children}
     </table>
@@ -18,7 +18,7 @@ export const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLA
   children,
   ...props
 }, ref) => (
-  <thead ref={ref} className={`bg-[#F6F8F4] border-b border-[#DEE3DA] text-xs font-semibold text-[#515B52] sticky top-0 z-10 ${className}`} {...props}>
+  <thead ref={ref} className={`bg-[#FCF8F1] border-b border-[#EADFCD] text-xs font-semibold text-[#5E5040] sticky top-0 z-10 ${className}`} {...props}>
     {children}
   </thead>
 ));
@@ -29,7 +29,7 @@ export const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAtt
   children,
   ...props
 }, ref) => (
-  <tbody ref={ref} className={`divide-y divide-[#EDF0EA] ${className}`} {...props}>
+  <tbody ref={ref} className={`divide-y divide-[#F5EDE0] ${className}`} {...props}>
     {children}
   </tbody>
 ));
@@ -40,7 +40,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttribut
   children,
   ...props
 }, ref) => (
-  <tr ref={ref} className={`hover:bg-[#F6F8F4] transition-colors group ${className}`} {...props}>
+  <tr ref={ref} className={`hover:bg-[#FCF8F1] transition-colors group ${className}`} {...props}>
     {children}
   </tr>
 ));
@@ -82,7 +82,7 @@ export const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
 }, ref) => (
   <td
     ref={ref}
-    className={`py-3.5 px-4 text-[#17201B] text-sm ${
+    className={`py-3.5 px-4 text-[#221A13] text-sm ${
       numeric || align === 'right' ? 'text-right tabular-nums' : align === 'center' ? 'text-center' : 'text-left'
     } ${className}`}
     {...props}

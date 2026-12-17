@@ -37,7 +37,7 @@ Internal identifiers (database names, Docker volume, `kitcheniq.db`, seed accoun
 
 ## Brand Commitments
 
-Name: **Forkcast** (confirmed by the user 2026-12-17). The user named a palette direction they are open to: deep forest green, sage, warm ivory or cream, charcoal, with an orange or coral accent; they left room to refine it. Voice: practical, calm, trustworthy; no hype.
+Name: **Forkcast** (confirmed by the user 2026-12-17). Palette: **cookies and cream** across the whole site (chocolate, cream, biscuit, with coral kept for "use first" and turmeric for expiring). The user said they don't like green (2026-12-17), so no green anywhere. A public landing page sits in front of login. Voice: practical, calm, trustworthy; no hype.
 
 ## Evidence on Hand
 
