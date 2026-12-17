@@ -44,21 +44,25 @@ export const StatCard: React.FC<StatCardProps> = ({
   const deltaColor = good ? 'text-cocoa-700' : bad ? 'text-coral-700' : 'text-cream-600';
 
   return (
-    <div className={`stat-card flex flex-col justify-between h-full min-h-[128px] ${className}`}>
+    <div data-tone={statusDot} className={`stat-card flex flex-col justify-between h-full min-h-[128px] ${className}`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-cream-600">{label}</span>
+        <span className="text-[13px] font-semibold text-cream-600">{label}</span>
         <span className="flex items-center gap-1.5 flex-shrink-0">
-          {icon && <span className="w-6 h-6 rounded-md bg-cream-100 text-cream-600 grid place-items-center">{icon}</span>}
+          {icon && (
+            <span className="w-7 h-7 rounded-lg bg-gradient-to-b from-[#6E4A33] to-[#4F321F] text-[#FBF5EA] grid place-items-center shadow-[inset_0_1px_0_rgba(255,241,222,0.18)] [&>svg]:w-3.5 [&>svg]:h-3.5">
+              {icon}
+            </span>
+          )}
           {statusDot && <StatusDot status={statusDot} />}
         </span>
       </div>
 
       <div className="flex items-baseline gap-1.5 my-2 min-w-0">
         <span
-          className={`font-display font-semibold text-cream-900 tabular-nums ${
+          className={`font-display font-bold text-cream-900 tabular-nums ${
             isWordy
-              ? 'text-[22px] leading-tight tracking-[-0.02em] break-words'
-              : 'text-[32px] leading-none tracking-[-0.03em] whitespace-nowrap'
+              ? 'text-[23px] leading-tight tracking-[-0.025em] break-words'
+              : 'text-[36px] leading-none tracking-[-0.04em] whitespace-nowrap'
           }`}
         >
           {displayValue}

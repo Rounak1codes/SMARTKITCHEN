@@ -52,7 +52,7 @@ export const AppLayout: React.FC = () => {
       )}
 
       {/* Main Content Container */}
-      <div className={`min-h-screen transition-[padding] duration-component ease-out ${collapsed ? 'md:pl-[72px]' : 'md:pl-60'}`}>
+      <div className={`app-backdrop min-h-screen transition-[padding] duration-component ease-out ${collapsed ? 'md:pl-[72px]' : 'md:pl-60'}`}>
         <Header 
           onOpenNavigation={() => setMobileOpen(true)}
           onOpenCommandPalette={() => setIsCommandOpen(true)}

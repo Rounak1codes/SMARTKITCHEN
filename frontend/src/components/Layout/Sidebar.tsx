@@ -89,7 +89,7 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
   return (
     <aside
       aria-label="Main navigation"
-      className={`fixed top-0 left-0 z-30 h-dvh flex flex-col bg-[#22160F] text-[#ECDDD0] transition-[width,transform] duration-component ease-out select-none ${
+      className={`fixed top-0 left-0 z-30 h-dvh flex flex-col bg-[#22160F] bg-[linear-gradient(180deg,#2D1D13_0%,#22160F_42%,#1A100A_100%)] shadow-[inset_-1px_0_0_rgba(251,245,234,0.07)] text-[#ECDDD0] transition-[width,transform] duration-component ease-out select-none ${
         collapsed ? 'w-[72px]' : 'w-60'
       } ${mobileOpen ? 'translate-x-0 shadow-modal' : '-translate-x-full md:translate-x-0'}`}
     >
@@ -107,7 +107,7 @@ export const Sidebar: React.FC<Props> = ({ collapsed, onToggle, mobileOpen, onNa
         {pill && (
           <span
             aria-hidden="true"
-            className="absolute left-3 right-3 rounded-[10px] bg-[#FBF5EA] transition-[transform,height] duration-component ease-out"
+            className="absolute left-3 right-3 rounded-[10px] bg-gradient-to-b from-[#FFFBF4] to-[#F0E2CF] shadow-[0_8px_18px_-10px_rgba(0,0,0,0.7),inset_0_1px_0_#fff] transition-[transform,height] duration-component ease-out"
             style={{ top: 0, transform: `translateY(${pill.top}px)`, height: pill.height }}
           />
         )}

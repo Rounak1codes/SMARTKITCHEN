@@ -220,11 +220,13 @@ export const ForecastsPage: React.FC = () => {
                   <AreaChart data={chartData} margin={{ top: 12, right: 12, left: -14, bottom: 0 }}>
                     <defs>
                       <linearGradient id="forecastFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#5C3B26" stopOpacity={0.12} />
-                        <stop offset="100%" stopColor="#5C3B26" stopOpacity={0.0} />
+                        {/* Caramel wash under a chocolate line */}
+                        <stop offset="0%" stopColor="#C9955F" stopOpacity={0.6} />
+                        <stop offset="70%" stopColor="#D9BEA7" stopOpacity={0.18} />
+                        <stop offset="100%" stopColor="#D9BEA7" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F5EDE0" />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EADFCD" />
                     <XAxis 
                       dataKey="displayDate" 
                       tick={{ fontSize: 11, fill: '#74644F' }} 
@@ -238,23 +240,28 @@ export const ForecastsPage: React.FC = () => {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#FFFFFF',
-                        borderRadius: '8px',
-                        border: '1px solid #EADFCD',
-                        color: '#221A13',
+                        backgroundColor: '#22160F',
+                        borderRadius: '10px',
+                        border: '1px solid #3A2417',
+                        color: '#FBF5EA',
                         fontSize: '12px',
                         padding: '8px 12px',
-                        boxShadow: '0 4px 12px -2px rgba(34, 22, 15, 0.08)',
+                        boxShadow: '0 12px 24px -12px rgba(34, 22, 15, 0.5)',
                       }}
+                      itemStyle={{ color: '#FBF5EA' }}
+                      labelStyle={{ color: '#D9BEA7', marginBottom: 2 }}
+                      cursor={{ stroke: '#BF9677', strokeWidth: 1, strokeDasharray: '4 4' }}
                       formatter={(val: any) => [`${val} ${selectedItem?.unit}`, 'Projected Demand']}
                     />
                     <Area 
                       isAnimationActive={false} 
                       type="monotone" 
                       dataKey="predicted_demand" 
-                      stroke="#5C3B26" 
-                      strokeWidth={2} 
-                      fill="url(#forecastFill)" 
+                      stroke="#5C3B26"
+                      strokeWidth={2.75}
+                      strokeLinecap="round"
+                      fill="url(#forecastFill)"
+                      activeDot={{ r: 5, fill: '#5C3B26', stroke: '#FFFBF4', strokeWidth: 2.5 }}
                     />
                   </AreaChart>
                 </ResponsiveContainer>

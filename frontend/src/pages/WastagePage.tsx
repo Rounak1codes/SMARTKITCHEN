@@ -160,22 +160,31 @@ export const WastagePage: React.FC = () => {
               <div className="h-[220px] w-full">
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={analytics.weekly_trend} margin={{ top: 12, right: 12, left: -14, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F5EDE0" />
+                    <defs>
+                      <linearGradient id="wasteBar" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#7A5137" />
+                        <stop offset="100%" stopColor="#4A2F1E" />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EADFCD" />
                     <XAxis dataKey="week_label" tick={{ fontSize: 11, fill: '#74644F' }} axisLine={{ stroke: '#EADFCD' }} tickLine={false} />
                     <YAxis tick={{ fontSize: 11, fill: '#74644F' }} axisLine={false} tickLine={false} tickFormatter={(val) => (val >= 1000 ? `₹${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}k` : `₹${val}`)} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: '#FFFFFF',
-                        borderRadius: '8px',
-                        border: '1px solid #EADFCD',
-                        color: '#221A13',
+                        backgroundColor: '#22160F',
+                        borderRadius: '10px',
+                        border: '1px solid #3A2417',
+                        color: '#FBF5EA',
                         fontSize: '12px',
                         padding: '8px 12px',
-                        boxShadow: '0 4px 12px -2px rgba(34, 22, 15, 0.08)',
+                        boxShadow: '0 12px 24px -12px rgba(34, 22, 15, 0.5)',
                       }}
+                      itemStyle={{ color: '#FBF5EA' }}
+                      labelStyle={{ color: '#D9BEA7', marginBottom: 2 }}
+                      cursor={{ fill: 'rgba(201, 149, 95, 0.14)' }}
                       formatter={(val: any) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Weekly Loss']}
                     />
-                    <Bar isAnimationActive={false} dataKey="cost" fill="#5C3B26" radius={[4, 4, 0, 0]} />
+                    <Bar isAnimationActive={false} dataKey="cost" fill="url(#wasteBar)" radius={[6, 6, 2, 2]} maxBarSize={44} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

@@ -68,21 +68,24 @@ export const StationHomePage: React.FC = () => {
       title: 'Issue stock',
       body: 'Send ingredients to the line. Forkcast picks the batch that expires first.',
       icon: ArrowDownRight,
-      tone: 'bg-cocoa-50 text-cocoa-700 border-cocoa-200 group-hover:bg-cocoa-600 group-hover:text-white',
+      tone: 'bg-gradient-to-b from-[#6E4A33] to-[#4A2F1E] text-[#FBF5EA] border-[#382317]',
+      wash: 'rgba(217,190,167,0.4)',
     },
     {
       key: 'receive_stock' as const,
       title: 'Receive stock',
       body: 'Log a delivery: batch number, expiry date and the bay it goes on.',
       icon: PlusCircle,
-      tone: 'bg-cream-100 text-cream-700 border-cream-200 group-hover:bg-cocoa-600 group-hover:text-white',
+      tone: 'bg-gradient-to-b from-[#DDB389] to-[#C08A55] text-[#2D1D13] border-[#A8743F]',
+      wash: 'rgba(244,212,138,0.38)',
     },
     {
       key: 'log_wastage' as const,
       title: 'Log wastage',
       body: 'Record spoiled, damaged or expired stock with a reason.',
       icon: Trash2,
-      tone: 'bg-coral-50 text-coral-700 border-coral-200 group-hover:bg-coral-600 group-hover:text-white',
+      tone: 'bg-gradient-to-b from-[#E8603F] to-[#B83A1E] text-white border-[#8E2C17]',
+      wash: 'rgba(255,192,174,0.4)',
     },
   ];
 
@@ -106,14 +109,15 @@ export const StationHomePage: React.FC = () => {
 
       {/* Three large touch targets for the shift's core jobs */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 fc-stagger">
-        {actions.map(({ key, title, body, icon: Icon, tone }) => (
+        {actions.map(({ key, title, body, icon: Icon, tone, wash }) => (
           <button
             key={key}
             type="button"
             onClick={() => setModalAction(key)}
-            className="group text-left bg-surface-card rounded-2xl border border-cream-200 hover:border-cocoa-400 hover:-translate-y-0.5 hover:shadow-elevated p-5 sm:p-6 transition-[transform,box-shadow,border-color] duration-component ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cocoa-500 focus-visible:ring-offset-2"
+            style={{ backgroundImage: `radial-gradient(90% 80% at 100% 0%, ${wash}, transparent 60%), var(--surface-card-fill)` }}
+            className="group text-left rounded-2xl border border-cream-200 shadow-[var(--shadow-card)] hover:border-cocoa-300 hover:-translate-y-0.5 hover:shadow-elevated p-5 sm:p-6 transition-[transform,box-shadow,border-color] duration-component ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cocoa-500 focus-visible:ring-offset-2"
           >
-            <span className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-colors mb-4 ${tone}`}>
+            <span className={`w-12 h-12 rounded-xl flex items-center justify-center border shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_16px_-10px_rgba(38,24,16,0.7)] transition-transform duration-component ease-out group-hover:scale-105 mb-4 ${tone}`}>
               <Icon className="w-6 h-6" aria-hidden="true" />
             </span>
             <span className="font-display text-lg font-bold text-cream-900 mb-1 flex items-center gap-1.5">

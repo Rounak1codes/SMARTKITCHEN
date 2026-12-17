@@ -40,29 +40,31 @@ export const Badge: React.FC<BadgeProps> = ({
   className = '',
   ...props
 }) => {
+  // Tinted fills (biscuit / turmeric / coral) so status reads by colour at a glance;
+  // text colours are the dark end of each hue and pass 4.5:1 on their fill.
   const statusStyles = {
     healthy: {
-      subtle: 'bg-white/75 text-[#5C3B26] border-[#5C3B26]/35 shadow-xs',
+      subtle: 'bg-[#F1E4D6] text-[#4A2F1E] border-[#DCC3A9]',
       outline: 'border-[#5C3B26]/40 text-[#5C3B26]',
       dot: 'text-[#5C3B26]',
     },
     warning: {
-      subtle: 'bg-white/75 text-[#7E530C] border-[#7E530C]/35 shadow-xs',
+      subtle: 'bg-[#FBEDC8] text-[#6B470B] border-[#F0D58F]',
       outline: 'border-[#7E530C]/40 text-[#7E530C]',
       dot: 'text-[#7E530C]',
     },
     critical: {
-      subtle: 'bg-white/75 text-[#C13D20] border-[#C13D20]/35 shadow-xs',
+      subtle: 'bg-[#FFE6DE] text-[#8E2C17] border-[#FBC3B2]',
       outline: 'border-[#C13D20]/40 text-[#C13D20]',
       dot: 'text-[#C13D20]',
     },
     neutral: {
-      subtle: 'bg-white/75 text-[#5E5040] border-[#5E5040]/30 shadow-xs',
+      subtle: 'bg-[#F5EDE0] text-[#463B2F] border-[#E6D9C5]',
       outline: 'border-[#5E5040]/35 text-[#5E5040]',
       dot: 'text-[#5E5040]',
     },
     accent: {
-      subtle: 'bg-white/75 text-[#5C3B26] border-[#5C3B26]/35 shadow-xs',
+      subtle: 'bg-[#5C3B26] text-[#FBF5EA] border-[#4A2F1E]',
       outline: 'border-[#5C3B26]/40 text-[#5C3B26]',
       dot: 'text-[#5C3B26]',
     },
@@ -82,12 +84,12 @@ export const Badge: React.FC<BadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border select-none ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-[3px] rounded-full text-xs font-semibold border whitespace-nowrap select-none ${
         variant === 'outline' ? statusStyles.outline : statusStyles.subtle
       } ${className}`}
       {...props}
     >
-      <StatusDot status={status} />
+      <StatusDot status={status} className={status === 'accent' && variant !== 'outline' ? '[&>span]:!bg-[#F16C4B]' : ''} />
       {children}
     </span>
   );

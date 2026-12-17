@@ -70,7 +70,10 @@ Rules:
 
 - Buttons: `.btn-primary` (chocolate), `.btn-secondary` (outlined), `.btn-ghost`, `.btn-destructive` (coral). The `Button` component in `components/ui` wraps them. Minimum target 36px on desktop, 44px for station actions.
 - Inputs: `.input-field` / `Input`; focus is a 2px chocolate ring. Errors use coral text and an icon, never colour alone.
-- Badges: `badge-healthy`, `badge-warning`, `badge-critical`, tinted fills with a dot.
+- Badges: `badge-healthy`, `badge-warning`, `badge-critical`, tinted fills with a dot. The `Badge` component uses the same tints (biscuit / turmeric / coral pills); never white outlined chips, which can't be told apart.
+- Workspace depth: the app area sits on `.app-backdrop` (a warm caramel glow from the top). Cards use `--surface-card-fill` (light at the top edge) and a two-layer `--shadow-card`. Primary buttons are a chocolate gradient, secondary a white-to-cream gradient. Table headers use `.fc-thead` (small caps, letter-spaced).
+- Status colour carries meaning, not decoration: stat cards with a `statusDot` get a corner wash in that tone (`data-tone`), dashboard KPI rows get a left wash, and the expiry board column headers are tinted by urgency with solid count chips.
+- Charts: chocolate line or bars with a caramel gradient, and a dark chocolate tooltip.
 - `PageHeader` owns the page title, description, actions and `document.title` (`<Title> · Forkcast`).
 - `StatCard` shows a label, a value and an optional status dot. No sparkline unless it's real data.
 - `EmptyTray` is the illustration for empty, 403 and 404 states.

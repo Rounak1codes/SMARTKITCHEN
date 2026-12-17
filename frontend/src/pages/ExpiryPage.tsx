@@ -60,6 +60,9 @@ export const ExpiryPage: React.FC = () => {
       subtitle: '≤ 3 days remaining',
       status: 'critical' as const,
       badgeLabel: 'Critical',
+      // Header wash and count chip in the column's urgency colour.
+      head: 'bg-gradient-to-b from-[#FFE6DE] to-[#FFF4EF] border-[#FBC3B2]',
+      chip: 'bg-[#C13D20] text-white',
       batches: boardData.within_3_days || []
     },
     {
@@ -68,6 +71,8 @@ export const ExpiryPage: React.FC = () => {
       subtitle: '4 to 7 days remaining',
       status: 'warning' as const,
       badgeLabel: 'Warning',
+      head: 'bg-gradient-to-b from-[#FBEDC8] to-[#FDF6E4] border-[#F0D58F]',
+      chip: 'bg-[#7E530C] text-white',
       batches: boardData.within_7_days || []
     },
     {
@@ -76,6 +81,8 @@ export const ExpiryPage: React.FC = () => {
       subtitle: '8 to 14 days remaining',
       status: 'neutral' as const,
       badgeLabel: 'Monitoring',
+      head: 'bg-gradient-to-b from-[#F1E4D6] to-[#FBF5EC] border-[#DCC3A9]',
+      chip: 'bg-[#5C3B26] text-[#FBF5EA]',
       batches: boardData.within_14_days || []
     }
   ];
@@ -120,22 +127,22 @@ export const ExpiryPage: React.FC = () => {
         {columns.map((col) => (
           <div 
             key={col.id} 
-            className="rounded-xl border border-neutral-200/80 bg-neutral-50/60 flex flex-col overflow-hidden shadow-xs"
+            className="rounded-2xl border border-[#EADFCD] bg-[#F8F1E6]/70 flex flex-col overflow-hidden shadow-[var(--shadow-card)]"
           >
             {/* Column Header */}
-            <div className="px-4 py-3.5 border-b border-neutral-200/80 flex items-center justify-between bg-white">
+            <div className={`px-4 py-3.5 border-b flex items-center justify-between ${col.head}`}>
               <div className="flex items-center gap-2.5">
                 <StatusDot status={col.status} />
                 <div>
-                  <h3 className="text-sm font-semibold text-neutral-900 leading-tight">
+                  <h3 className="font-display text-[16px] font-bold tracking-[-0.02em] text-[#22160F] leading-tight">
                     {col.title}
                   </h3>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+                  <p className="text-xs text-[#5E5040] mt-0.5">
                     {col.subtitle}
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-semibold text-neutral-700 tabular-nums px-2 py-0.5 rounded-md bg-neutral-100 border border-neutral-200/80">
+              <span className={`text-xs font-bold tabular-nums min-w-[28px] text-center px-2 py-1 rounded-full ${col.chip}`}>
                 {col.batches.length}
               </span>
             </div>
@@ -150,7 +157,7 @@ export const ExpiryPage: React.FC = () => {
                 col.batches.map((b: any) => (
                   <div
                     key={b.batch_id}
-                    className="p-3.5 rounded-xl bg-white border border-neutral-200/80 shadow-xs space-y-2.5 hover:border-neutral-300 transition-colors"
+                    className="p-3.5 rounded-xl bg-gradient-to-b from-white to-[#FFFBF4] border border-[#EADFCD] shadow-[0_1px_2px_rgba(34,22,15,0.05)] space-y-2.5 hover:border-[#D6C6AE] hover:shadow-[var(--shadow-lift)] hover:-translate-y-px transition-[border-color,box-shadow,transform] duration-200"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>

@@ -26,7 +26,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   }, [title]);
 
   return (
-    <div className={`space-y-2 card-entrance ${className}`}>
+    <div className={`space-y-2 card-entrance pb-1 ${className}`}>
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-cream-500">
           {breadcrumbs.map((crumb, idx) => (
@@ -47,12 +47,12 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-display text-[28px] sm:text-[32px] font-bold tracking-[-0.032em] leading-[1.08] text-cream-900">
+            <h1 className="font-display text-[30px] sm:text-[38px] font-extrabold tracking-[-0.042em] leading-[1.02] text-[#22160F]">
               {title}
             </h1>
             {badge}
           </div>
-          {description && <p className="mt-1.5 max-w-[70ch] text-[15px] leading-relaxed text-cream-600">{description}</p>}
+          {description && <p className="mt-2 max-w-[68ch] text-[15.5px] leading-relaxed text-cream-600 [text-wrap:pretty]">{description}</p>}
         </div>
 
         {(primaryAction || secondaryActions || filterSlot) && (

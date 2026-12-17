@@ -25,24 +25,30 @@ const Kpi: React.FC<{ label: string; value: string | number; hint: string; tone?
   to,
 }) => {
   const shown = useCountUp(value, 700);
+  // A faint wash from the left in the row's status colour.
+  const wash = tone === 'critical'
+    ? 'bg-[linear-gradient(90deg,rgba(241,108,75,0.11),transparent_75%)]'
+    : tone === 'warning'
+      ? 'bg-[linear-gradient(90deg,rgba(225,161,41,0.14),transparent_75%)]'
+      : '';
   const body = (
     <>
-      <dt className="text-[13px] font-medium text-cream-600 flex items-center gap-2">
+      <dt className="text-[13px] font-semibold text-cream-600 flex items-center gap-2">
         {tone && <StatusDot status={tone} />}
         {label}
       </dt>
-      <dd className="mt-1 flex items-baseline justify-between gap-3">
-        <span className="font-display text-[28px] leading-none font-semibold tracking-[-0.03em] text-cream-900 tabular-nums">{shown}</span>
-        <span className="text-xs text-cream-500 text-right">{hint}</span>
+      <dd className="mt-1.5 flex items-baseline justify-between gap-3">
+        <span className="font-display text-[31px] leading-none font-bold tracking-[-0.04em] text-[#22160F] tabular-nums">{shown}</span>
+        <span className="text-xs text-cream-600 text-right">{hint}</span>
       </dd>
     </>
   );
   return to ? (
-    <Link to={to} className="block px-5 py-4 transition-colors duration-micro hover:bg-cocoa-50/60 focus-visible:bg-cocoa-50/60">
+    <Link to={to} className={`block px-5 py-4 transition-colors duration-micro hover:bg-cocoa-50/70 focus-visible:bg-cocoa-50/70 ${wash}`}>
       {body}
     </Link>
   ) : (
-    <div className="px-5 py-4">{body}</div>
+    <div className={`px-5 py-4 ${wash}`}>{body}</div>
   );
 };
 

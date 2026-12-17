@@ -5,7 +5,7 @@ export const Table = React.forwardRef<HTMLTableElement, React.TableHTMLAttribute
   children,
   ...props
 }, ref) => (
-  <div className="w-full overflow-x-auto rounded-xl border border-[#EADFCD] bg-white shadow-[0_1px_2px_rgba(34, 22, 15,0.04)]">
+  <div className="w-full overflow-x-auto rounded-xl border border-[#EADFCD] bg-[#FFFDF9] shadow-[0_1px_2px_rgba(34,22,15,0.05)]">
     <table ref={ref} className={`w-full text-left text-sm ${className}`} {...props}>
       {children}
     </table>
@@ -18,7 +18,7 @@ export const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLA
   children,
   ...props
 }, ref) => (
-  <thead ref={ref} className={`bg-[#FCF8F1] border-b border-[#EADFCD] text-xs font-semibold text-[#5E5040] sticky top-0 z-10 ${className}`} {...props}>
+  <thead ref={ref} className={`fc-thead sticky top-0 z-10 ${className}`} {...props}>
     {children}
   </thead>
 ));
@@ -40,7 +40,7 @@ export const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttribut
   children,
   ...props
 }, ref) => (
-  <tr ref={ref} className={`hover:bg-[#FCF8F1] transition-colors group ${className}`} {...props}>
+  <tr ref={ref} className={`hover:bg-[#F8F0E4] transition-colors duration-150 group ${className}`} {...props}>
     {children}
   </tr>
 ));
