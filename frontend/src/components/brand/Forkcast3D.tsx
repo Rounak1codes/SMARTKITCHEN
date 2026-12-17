@@ -14,6 +14,12 @@ import { ForkcastLogoMark } from '../ui/Logo';
  * Everything is built from code (no model files). The loop only runs while the
  * canvas is on screen and the tab is visible; prefers-reduced-motion renders one
  * still frame. If WebGL is unavailable the flat logo mark is shown instead.
+ *
+ * Performance: every instance on a page shares ONE WebGL renderer, environment
+ * map and shader cache. Each instance renders into a corner of the shared canvas
+ * and copies the result into its own 2D canvas. Before this, each instance built
+ * its own renderer and compiled the same shaders again, freezing the page for
+ * ~650ms on load.
  */
 export type ForkcastObjectVariant = 'fork' | 'stack' | 'bars';
 
@@ -25,19 +31,12 @@ interface Forkcast3DProps {
 }
 
 const MATERIALS = () => ({
-  cream: new THREE.MeshPhysicalMaterial({
-    color: '#F6E9D6', roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06,
-    iridescence: 0.45, iridescenceIOR: 1.3, iridescenceThicknessRange: [180, 420],
-  }),
-  chocolate: new THREE.MeshPhysicalMaterial({
-    color: '#4A2C1A', roughness: 0.28, metalness: 0.05, clearcoat: 1, clearcoatRoughness: 0.1,
-  }),
-  biscuit: new THREE.MeshPhysicalMaterial({
-    color: '#C9955F', roughness: 0.34, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.18,
-  }),
-  coral: new THREE.MeshPhysicalMaterial({
-    color: '#F16C4B', roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05,
-  }),
+  // Standard (not Physical) materials: cheaper to shade every frame than the
+  // clearcoat/iridescence versions. Low roughness keeps them glossy.
+  cream: new THREE.MeshStandardMaterial({ color: '#F6E9D6', roughness: 0.16, metalness: 0, envMapIntensity: 1.15 }),
+  chocolate: new THREE.MeshStandardMaterial({ color: '#4A2C1A', roughness: 0.22, metalness: 0.05, envMapIntensity: 1.2 }),
+  biscuit: new THREE.MeshStandardMaterial({ color: '#C9955F', roughness: 0.28, metalness: 0, envMapIntensity: 1.1 }),
+  coral: new THREE.MeshStandardMaterial({ color: '#F16C4B', roughness: 0.18, metalness: 0, envMapIntensity: 1.1 }),
 });
 type Mats = ReturnType<typeof MATERIALS>;
 
@@ -145,53 +144,95 @@ const BUILDERS: Record<ForkcastObjectVariant, (m: Mats) => THREE.Group> = {
   bars: buildBars,
 };
 
-function webglAvailable(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
+/* ---------- One renderer for every instance on the page ---------- */
+
+interface SharedGL {
+  renderer: THREE.WebGLRenderer;
+  env: THREE.Texture;
+  users: number;
+  w: number;
+  h: number;
+  disposeTimer?: number;
+}
+let shared: SharedGL | null = null;
+
+function acquireGL(): SharedGL {
+  if (shared) {
+    shared.users += 1;
+    window.clearTimeout(shared.disposeTimer);
+    return shared;
   }
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1); // callers pass device pixels themselves
+  // The shaders are fixed, so skip the error check: it makes every compile block the main thread.
+  renderer.debug.checkShaderErrors = false;
+  // Neutral tone mapping keeps the coral and cocoa true instead of washing them out.
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 0.95;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setClearColor(0x000000, 0);
+  renderer.setScissorTest(true);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  const env = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
+  pmrem.dispose();
+  shared = { renderer, env, users: 1, w: 0, h: 0 };
+  return shared;
+}
+
+function releaseGL() {
+  const s = shared;
+  if (!s) return;
+  s.users -= 1;
+  if (s.users > 0) return;
+  // Keep it briefly so landing -> login doesn't rebuild and recompile everything.
+  s.disposeTimer = window.setTimeout(() => {
+    if (shared !== s || s.users > 0) return;
+    s.env.dispose();
+    s.renderer.dispose();
+    shared = null;
+  }, 15000);
+}
+
+/** Render a scene into the shared canvas, then copy it into the instance's own 2D canvas. */
+function drawInto(s: SharedGL, scene: THREE.Scene, camera: THREE.Camera, ctx: CanvasRenderingContext2D, w: number, h: number) {
+  if (w > s.w || h > s.h) {
+    s.w = Math.max(s.w, w);
+    s.h = Math.max(s.h, h);
+    s.renderer.setSize(s.w, s.h, false);
+  }
+  s.renderer.setViewport(0, 0, w, h);
+  s.renderer.setScissor(0, 0, w, h);
+  s.renderer.render(scene, camera);
+  ctx.clearRect(0, 0, w, h);
+  // WebGL's origin is bottom-left, so the rendered region is the bottom of the shared canvas.
+  ctx.drawImage(s.renderer.domElement, 0, s.h - h, w, h, 0, 0, w, h);
 }
 
 export default function Forkcast3D({ variant = 'fork', className = '', scrollTurn = false }: Forkcast3DProps) {
-  const hostRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  // No WebGL: the renderer constructor throws and the flat logo is shown instead.
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    if (!webglAvailable()) {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+
+    let gl: SharedGL;
+    try {
+      gl = acquireGL();
+    } catch {
       setFailed(true);
       return;
     }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    } catch {
-      setFailed(true);
-      return;
-    }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
-    // Neutral tone mapping keeps the coral and cocoa true instead of washing them out.
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 0.95;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.domElement.setAttribute('aria-hidden', 'true');
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    host.appendChild(renderer.domElement);
-
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const room = new RoomEnvironment();
-    const envMap = pmrem.fromScene(room, 0.04).texture;
-    room.dispose();
-    scene.environment = envMap;
-
+    scene.environment = gl.env;
     const key = new THREE.DirectionalLight('#FFF1DE', 1.6);
     key.position.set(3, 5, 6);
     const rim = new THREE.DirectionalLight('#F7B48F', 1.1);
@@ -204,87 +245,122 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
     pivot.add(object);
     scene.add(pivot);
 
+    const baseZ = variant === 'fork' ? 8.2 : 9;
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    camera.position.set(0, 0, variant === 'fork' ? 8.2 : 9);
+    camera.position.set(0, 0, baseZ);
 
+    let wPx = 1;
+    let hPx = 1;
+    let rect = canvas.getBoundingClientRect();
     const resize = () => {
-      const w = host.clientWidth || 1;
-      const h = host.clientHeight || 1;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
+      rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      wPx = Math.max(1, Math.round(rect.width * dpr));
+      hPx = Math.max(1, Math.round(rect.height * dpr));
+      canvas.width = wPx;
+      canvas.height = hPx;
+      camera.aspect = wPx / hPx;
       // Keep the whole object in frame on tall, narrow containers.
-      camera.position.z = (variant === 'fork' ? 8.2 : 9) * Math.max(1, 0.9 / camera.aspect);
+      camera.position.z = baseZ * Math.max(1, 0.9 / camera.aspect);
       camera.updateProjectionMatrix();
     };
 
-    // Pointer parallax (fine pointers only) and scroll turn.
+    // Pointer parallax (fine pointers only). Uses the rect cached each frame,
+    // so moving the mouse never forces a layout.
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const fine = window.matchMedia('(pointer: fine)').matches;
     const onPointer = (e: PointerEvent) => {
-      const r = host.getBoundingClientRect();
-      pointer.tx = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2 + 200)));
-      pointer.ty = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2 + 200)));
+      pointer.tx = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 + 200)));
+      pointer.ty = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 + 200)));
     };
     if (fine && !reduced) window.addEventListener('pointermove', onPointer, { passive: true });
 
-    const scrollProgress = () => {
-      if (!scrollTurn) return 0;
-      const r = host.getBoundingClientRect();
-      return Math.max(0, Math.min(1, -r.top / Math.max(1, r.height)));
-    };
-
-    const start = performance.now();
-    const render = (now: number) => {
+    let start = performance.now();
+    const pose = (now: number) => {
       const t = (now - start) / 1000;
       const enter = reduced ? 1 : 1 - Math.pow(1 - Math.min(1, t / 1.1), 3); // ease-out entrance
       pointer.x += (pointer.tx - pointer.x) * 0.06;
       pointer.y += (pointer.ty - pointer.y) * 0.06;
       const sway = reduced ? 0 : Math.sin(t * 0.55) * 0.42;
-      pivot.rotation.y = -0.35 + sway + pointer.x * 0.35 + scrollProgress() * Math.PI * 0.9 - (1 - enter) * 0.9;
+      const scroll = scrollTurn ? Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height))) : 0;
+      pivot.rotation.y = -0.35 + sway + pointer.x * 0.35 + scroll * Math.PI * 0.9 - (1 - enter) * 0.9;
       pivot.rotation.x = -0.1 + pointer.y * 0.18;
       pivot.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.07;
       pivot.scale.setScalar(0.82 + 0.18 * enter);
-      renderer.render(scene, camera);
+    };
+    const draw = (now: number) => {
+      pose(now);
+      drawInto(gl, scene, camera, ctx, wPx, hPx);
     };
 
-    let running = false;
+    let compiled = false;
+    let disposed = false;
+    let raf = 0;
     let onScreen = false;
-    const sync = () => {
-      const should = onScreen && !document.hidden && !reduced;
-      if (should && !running) renderer.setAnimationLoop(render);
-      if (!should && running) renderer.setAnimationLoop(null);
-      running = should;
+    // Read layout only when it can change (scroll / resize), never per frame.
+    const onScroll = () => {
+      rect = canvas.getBoundingClientRect();
     };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    const frame = (now: number) => {
+      draw(now);
+      raf = requestAnimationFrame(frame);
+    };
+    const sync = () => {
+      const should = compiled && onScreen && !document.hidden && !reduced;
+      if (should && !raf) raf = requestAnimationFrame(frame);
+      if (!should && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    let seen = false;
     const io = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
+      // Play the entrance when the object first scrolls into view, not while it's off screen.
+      if (onScreen && !seen) {
+        seen = true;
+        start = performance.now();
+      }
       sync();
     }, { rootMargin: '80px' });
-    io.observe(host);
     const ro = new ResizeObserver(() => {
       resize();
-      if (!running) render(performance.now());
+      if (compiled && !raf) draw(performance.now());
     });
-    ro.observe(host);
     document.addEventListener('visibilitychange', sync);
 
     resize();
-    render(performance.now() + 2000); // first frame at rest pose
+    // Compile shaders without blocking the main thread (where the browser allows),
+    // then fade the object in and start its entrance.
+    gl.renderer
+      .compileAsync(scene, camera)
+      .catch(() => undefined)
+      .then(() => {
+        if (disposed) return;
+        compiled = true;
+        start = performance.now();
+        draw(start);
+        setReady(true);
+        io.observe(canvas);
+        ro.observe(boxRef.current ?? canvas);
+        sync();
+      });
 
     return () => {
-      renderer.setAnimationLoop(null);
+      disposed = true;
+      cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
       document.removeEventListener('visibilitychange', sync);
       window.removeEventListener('pointermove', onPointer);
+      window.removeEventListener('scroll', onScroll);
       object.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (mesh.isMesh) mesh.geometry.dispose();
       });
       Object.values(mats).forEach((mat) => mat.dispose());
-      envMap.dispose();
-      pmrem.dispose();
-      renderer.dispose();
-      renderer.domElement.remove();
+      releaseGL();
     };
   }, [variant, scrollTurn]);
 
@@ -295,5 +371,14 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
       </div>
     );
   }
-  return <div ref={hostRef} className={className} aria-hidden="true" />;
+  return (
+    // The canvas is absolutely positioned so its pixel size can never change the
+    // layout (otherwise resize -> taller canvas -> resize again, without end).
+    <div ref={boxRef} className={className} style={{ position: 'relative' }} aria-hidden="true">
+      <canvas
+        ref={canvasRef}
+        style={{ position: 'absolute', inset: 0, display: 'block', width: '100%', height: '100%', opacity: ready ? 1 : 0, transition: 'opacity 400ms cubic-bezier(0.16, 1, 0.3, 1)' }}
+      />
+    </div>
+  );
 }
