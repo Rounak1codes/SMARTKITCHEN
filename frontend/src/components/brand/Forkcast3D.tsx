@@ -535,7 +535,7 @@ let setupPending = false;
 function whenIdle(fn: () => void) {
   // The timeout keeps the objects from waiting forever on a page that is never idle.
   if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 700 });
-  else window.setTimeout(fn, 60);
+  else setTimeout(fn, 60);
 }
 
 function runNextSetup() {
