@@ -39,18 +39,18 @@ export default defineConfig({
   build: {
     target: 'esnext',
     cssMinify: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id: string) {
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom') || id.includes('node_modules/react-router-dom')) {
-            return 'react-vendor';
-          }
-          if (id.includes('node_modules/recharts')) {
-            return 'charts-vendor';
-          }
-          if (id.includes('node_modules/lucide-react')) {
-            return 'icons-vendor';
-          }
+        // Groups with priorities instead of manualChunks: Rolldown pulls a group's
+        // dependencies into it, so with manualChunks React itself ended up inside
+        // charts-vendor and every page (landing, login) downloaded recharts.
+        // Higher priority claims a module first, so React stays in react-vendor.
+        codeSplitting: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/, priority: 30 },
+            { name: 'icons-vendor', test: /node_modules[\\/]lucide-react[\\/]/, priority: 20 },
+            { name: 'charts-vendor', test: /node_modules[\\/]recharts[\\/]/, priority: 10 },
+          ],
         },
       },
     },

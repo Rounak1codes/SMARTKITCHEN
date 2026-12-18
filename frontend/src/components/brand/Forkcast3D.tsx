@@ -354,13 +354,63 @@ const BUILDERS: Record<ForkcastObjectVariant, (m: Mats) => THREE.Group> = {
 
 interface SharedGL {
   renderer: THREE.WebGLRenderer;
-  env: THREE.Texture;
+  /** Resolves once the environment map is built (its shaders compile off the main thread). */
+  env: Promise<THREE.Texture>;
   users: number;
   w: number;
   h: number;
   disposeTimer?: number;
 }
 let shared: SharedGL | null = null;
+
+/**
+ * Builds the same RoomEnvironment reflection map as before, without the ~300ms
+ * main-thread freeze. PMREMGenerator compiles its shaders synchronously on first
+ * use; here they are compiled with compileAsync first (parallel, non-blocking
+ * where the browser supports it), so the real fromScene call only draws.
+ */
+async function buildEnvironment(renderer: THREE.WebGLRenderer): Promise<THREE.Texture> {
+  const room = new RoomEnvironment();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  try {
+    // Dry run with drawing switched off: PMREM creates its internal filter
+    // materials and render targets, but nothing is compiled or drawn.
+    const render = renderer.render;
+    renderer.render = () => {};
+    try {
+      pmrem.fromScene(room, 0.04).dispose();
+    } finally {
+      renderer.render = render;
+    }
+    // Private PMREM fields (three r187). If a future version renames them, this
+    // step is skipped and fromScene below simply compiles synchronously as before.
+    const p = pmrem as unknown as Record<string, unknown>;
+    const box = p._boxMesh as THREE.Mesh | undefined;
+    const cam = (p._cubeCamera as THREE.Object3D | undefined)?.children[0] as THREE.Camera | undefined;
+    // Programs are keyed on the render target state (no tone mapping, linear
+    // output), so compile while a half-float target is bound, as PMREM does.
+    const probe = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    renderer.setRenderTarget(probe);
+    const jobs = [renderer.compileAsync(room, new THREE.PerspectiveCamera(90, 1, 0.1, 100))];
+    if (box && cam) {
+      for (const key of ['_ggxMaterial', '_integrationMaterial', '_blurMaterial']) {
+        const mat = p[key] as THREE.Material | null | undefined;
+        if (!mat) continue;
+        box.material = mat;
+        jobs.push(renderer.compileAsync(box, cam)); // compile() runs synchronously here; only linking is awaited
+      }
+    }
+    renderer.setRenderTarget(null);
+    await Promise.all(jobs);
+    probe.dispose();
+  } catch {
+    // Fall through: fromScene compiles whatever is missing itself.
+  }
+  const env = pmrem.fromScene(room, 0.04).texture;
+  room.dispose();
+  pmrem.dispose();
+  return env;
+}
 
 function acquireGL(): SharedGL {
   if (shared) {
@@ -378,12 +428,7 @@ function acquireGL(): SharedGL {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x000000, 0);
   renderer.setScissorTest(true);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const env = pmrem.fromScene(room, 0.04).texture;
-  room.dispose();
-  pmrem.dispose();
-  shared = { renderer, env, users: 1, w: 0, h: 0 };
+  shared = { renderer, env: buildEnvironment(renderer), users: 1, w: 0, h: 0 };
   return shared;
 }
 
@@ -395,7 +440,7 @@ function releaseGL() {
   // Keep it briefly so landing -> login doesn't rebuild and recompile everything.
   s.disposeTimer = window.setTimeout(() => {
     if (shared !== s || s.users > 0) return;
-    s.env.dispose();
+    s.env.then((t) => t.dispose());
     s.renderer.dispose();
     shared = null;
   }, 15000);
@@ -414,6 +459,80 @@ function drawInto(s: SharedGL, scene: THREE.Scene, camera: THREE.Camera, ctx: Ca
   ctx.clearRect(0, 0, w, h);
   // WebGL's origin is bottom-left, so the rendered region is the bottom of the shared canvas.
   ctx.drawImage(s.renderer.domElement, 0, s.h - h, w, h, 0, 0, w, h);
+}
+
+/* ---------- One animation loop for every instance, capped at 60fps ---------- */
+
+// The objects only sway slowly, so 60fps looks identical to 120-165fps while a
+// high-refresh screen would otherwise redraw every object 2-3x as often.
+const FRAME_MS = 1000 / 60;
+const ticks = new Set<(now: number) => void>();
+let tickRaf = 0;
+let nextAt = 0;
+
+/**
+ * Adaptive resolution. Starts at 1.5x device pixels (1.25x on hints of a low-end
+ * device), steps down while frames run long and back up once they recover, so
+ * slow laptops and phones keep moving smoothly instead of dropping frames.
+ */
+const DPR_STEPS = [1.5, 1.25, 1, 0.85];
+const lowEnd =
+  typeof navigator !== 'undefined' &&
+  ((navigator.hardwareConcurrency || 8) <= 4 || ((navigator as Navigator & { deviceMemory?: number }).deviceMemory || 8) <= 4);
+const quality = { step: lowEnd ? 1 : 0, minStep: lowEnd ? 1 : 0, ema: FRAME_MS, slowFor: 0, fastFor: 0, lastDraw: 0, warm: 0 };
+const qualityListeners = new Set<() => void>();
+const renderScale = () => DPR_STEPS[quality.step];
+
+function sampleQuality(now: number) {
+  const dt = quality.lastDraw ? now - quality.lastDraw : FRAME_MS;
+  quality.lastDraw = now;
+  // Ignore gaps from tab switches or pauses, and the first second while shaders settle.
+  if (dt > 250) return;
+  quality.warm += dt;
+  if (quality.warm < 1000) return;
+  quality.ema += (dt - quality.ema) * 0.1;
+  quality.slowFor = quality.ema > 24 ? quality.slowFor + dt : 0; // below ~42fps
+  quality.fastFor = quality.ema < 18 ? quality.fastFor + dt : 0; // holding ~55fps+
+  let changed = false;
+  if (quality.slowFor > 1500 && quality.step < DPR_STEPS.length - 1) {
+    quality.step += 1;
+    changed = true;
+  } else if (quality.fastFor > 6000 && quality.step > quality.minStep) {
+    quality.step -= 1;
+    changed = true;
+  }
+  if (changed) {
+    quality.slowFor = 0;
+    quality.fastFor = 0;
+    quality.ema = FRAME_MS;
+    qualityListeners.forEach((fn) => fn());
+  }
+}
+
+function loop(now: number) {
+  tickRaf = requestAnimationFrame(loop);
+  if (now < nextAt - 1) return;
+  // Next slot is a fixed step ahead, so the average stays at 60fps on 120/144/165Hz screens.
+  nextAt = Math.max(nextAt + FRAME_MS, now - FRAME_MS);
+  sampleQuality(now);
+  ticks.forEach((t) => t(now));
+}
+
+function startTick(fn: (now: number) => void) {
+  ticks.add(fn);
+  if (!tickRaf) {
+    nextAt = 0;
+    quality.lastDraw = 0;
+    tickRaf = requestAnimationFrame(loop);
+  }
+}
+
+function stopTick(fn: (now: number) => void) {
+  ticks.delete(fn);
+  if (!ticks.size && tickRaf) {
+    cancelAnimationFrame(tickRaf);
+    tickRaf = 0;
+  }
 }
 
 export default function Forkcast3D({ variant = 'fork', className = '', scrollTurn = false }: Forkcast3DProps) {
@@ -438,7 +557,6 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const scene = new THREE.Scene();
-    scene.environment = gl.env;
     const key = new THREE.DirectionalLight('#FFF1DE', 1.6);
     key.position.set(3, 5, 6);
     const rim = new THREE.DirectionalLight('#F7B48F', 1.1);
@@ -458,12 +576,24 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
 
     let wPx = 1;
     let hPx = 1;
-    let rect = canvas.getBoundingClientRect();
-    const resize = () => {
+    // CSS size comes from ResizeObserver entries, which arrive after the browser's
+    // own layout. Calling getBoundingClientRect on mount forced a full-page layout
+    // per instance (~100ms across the landing page's four objects).
+    let cssW = 0;
+    let cssH = 0;
+    // Screen position is only needed for parallax and the scroll turn. Scrolling
+    // marks it stale; it is re-read once, in the next drawn frame, and only by
+    // instances that are on screen.
+    let rect = { left: 0, top: 0, width: 1, height: 1 };
+    let rectStale = true;
+    const readRect = () => {
       rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      wPx = Math.max(1, Math.round(rect.width * dpr));
-      hPx = Math.max(1, Math.round(rect.height * dpr));
+      rectStale = false;
+    };
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, renderScale());
+      wPx = Math.max(1, Math.round(cssW * dpr));
+      hPx = Math.max(1, Math.round(cssH * dpr));
       canvas.width = wPx;
       canvas.height = hPx;
       camera.aspect = wPx / hPx;
@@ -472,8 +602,8 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
       camera.updateProjectionMatrix();
     };
 
-    // Pointer parallax (fine pointers only). Uses the rect cached each frame,
-    // so moving the mouse never forces a layout.
+    // Pointer parallax (fine pointers only). Uses the cached rect, so moving the
+    // mouse never forces a layout.
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const fine = window.matchMedia('(pointer: fine)').matches;
     const onPointer = (e: PointerEvent) => {
@@ -483,11 +613,16 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
     if (fine && !reduced) window.addEventListener('pointermove', onPointer, { passive: true });
 
     let start = performance.now();
+    let lastPose = start;
     const pose = (now: number) => {
+      if (rectStale) readRect();
       const t = (now - start) / 1000;
       const enter = reduced ? 1 : 1 - Math.pow(1 - Math.min(1, t / 1.1), 3); // ease-out entrance
-      pointer.x += (pointer.tx - pointer.x) * 0.06;
-      pointer.y += (pointer.ty - pointer.y) * 0.06;
+      // Frame-rate independent easing (same feel as 0.06 per frame at 60fps).
+      const k = 1 - Math.pow(1 - 0.06, Math.min(100, now - lastPose) / FRAME_MS);
+      lastPose = now;
+      pointer.x += (pointer.tx - pointer.x) * k;
+      pointer.y += (pointer.ty - pointer.y) * k;
       // The phone sways less so its screen never turns away from the viewer.
       const sway = reduced ? 0 : Math.sin(t * 0.55) * (isPhone ? 0.14 : 0.42);
       const scroll = scrollTurn ? Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height))) : 0;
@@ -503,24 +638,20 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
 
     let compiled = false;
     let disposed = false;
-    let raf = 0;
+    let running = false;
     let onScreen = false;
-    // Read layout only when it can change (scroll / resize), never per frame.
     const onScroll = () => {
-      rect = canvas.getBoundingClientRect();
+      rectStale = true;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    const frame = (now: number) => {
-      draw(now);
-      raf = requestAnimationFrame(frame);
-    };
     const sync = () => {
       const should = compiled && onScreen && !document.hidden && !reduced;
-      if (should && !raf) raf = requestAnimationFrame(frame);
-      if (!should && raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
+      if (should && !running) {
+        lastPose = performance.now();
+        startTick(draw);
       }
+      if (!should && running) stopTick(draw);
+      running = should;
     };
     let seen = false;
     const io = new IntersectionObserver(([entry]) => {
@@ -532,18 +663,29 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
       }
       sync();
     }, { rootMargin: '80px' });
-    const ro = new ResizeObserver(() => {
+    const ro = new ResizeObserver(([entry]) => {
+      cssW = entry.contentRect.width;
+      cssH = entry.contentRect.height;
+      rectStale = true;
       resize();
-      if (compiled && !raf) draw(performance.now());
+      if (compiled && !running) draw(performance.now());
     });
+    ro.observe(boxRef.current ?? canvas);
+    const onQuality = () => {
+      resize();
+      if (compiled && !running) draw(performance.now());
+    };
+    qualityListeners.add(onQuality);
     document.addEventListener('visibilitychange', sync);
 
-    resize();
-    // Compile shaders without blocking the main thread (where the browser allows),
-    // then fade the object in and start its entrance.
-    gl.renderer
-      .compileAsync(scene, camera)
-      .catch(() => undefined)
+    // Wait for the reflection map (materials compile differently with one), then
+    // compile this scene's shaders without blocking, fade in and start the entrance.
+    gl.env
+      .then((env) => {
+        if (disposed) return;
+        scene.environment = env;
+        return gl.renderer.compileAsync(scene, camera).catch(() => undefined);
+      })
       .then(() => {
         if (disposed) return;
         compiled = true;
@@ -551,15 +693,15 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
         draw(start);
         setReady(true);
         io.observe(canvas);
-        ro.observe(boxRef.current ?? canvas);
         sync();
       });
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(raf);
+      stopTick(draw);
       io.disconnect();
       ro.disconnect();
+      qualityListeners.delete(onQuality);
       document.removeEventListener('visibilitychange', sync);
       window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('scroll', onScroll);

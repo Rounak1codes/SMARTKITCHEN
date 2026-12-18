@@ -141,7 +141,9 @@ const BatchLife: React.FC = () => {
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
-    update();
+    // First read waits a frame: reading layout here, during React's commit,
+    // forced the page's first full layout (~100ms) into the same long task.
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
