@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AuthProvider, useAuth, type UserRole } from './context/AuthContext';
 import { AppLayout } from './components/Layout/AppLayout';
 import { ForkcastLogo } from './components/ui/Logo';
+import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 // The landing page is the first screen most visitors see, so it ships with the main
 // bundle instead of waiting for a second download.
 import { LandingPage } from './pages/LandingPage';
@@ -78,6 +79,13 @@ const RootRedirect: React.FC = () => {
   return <Navigate to="/app/dashboard" replace />;
 };
 
+// Outermost safety net (login, sign-up, landing). Pages inside the app have their
+// own boundary in AppLayout, so the sidebar stays usable when one page fails.
+const RoutedErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { pathname } = useLocation();
+  return <RouteErrorBoundary resetKey={pathname}>{children}</RouteErrorBoundary>;
+};
+
 export default function App() {
   // Enforce light-only theme: clean up any legacy dark state
   useEffect(() => {
@@ -93,6 +101,7 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <RoutedErrorBoundary>
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             {/* Public authentication routes */}
@@ -254,6 +263,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
+        </RoutedErrorBoundary>
       </BrowserRouter>
     </AuthProvider>
   );

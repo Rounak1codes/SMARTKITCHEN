@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { CommandPalette } from '../CommandPalette';
@@ -7,9 +7,11 @@ import { QuickActionModals } from '../Modals/QuickActionModals';
 import { ChangePasswordModal } from '../Modals/ChangePasswordModal';
 import { useAuth } from '../../context/AuthContext';
 import { ForkcastLogo } from '../ui/Logo';
+import { RouteErrorBoundary } from '../RouteErrorBoundary';
 
 export const AppLayout: React.FC = () => {
   const { user } = useAuth();
+  const { pathname } = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
@@ -65,7 +67,10 @@ export const AppLayout: React.FC = () => {
             <ForkcastLogo markSize={28} variant="mono" wordmarkClassName="text-[18px]" />
             <span className="text-xs text-neutral-600">Stock report</span>
           </div>
-          <Outlet context={{ triggerQuickAction: handleQuickAction }} />
+          {/* A page that fails to load shows a message here; the sidebar and header keep working. */}
+          <RouteErrorBoundary resetKey={pathname} homeHref="/app/dashboard">
+            <Outlet context={{ triggerQuickAction: handleQuickAction }} />
+          </RouteErrorBoundary>
         </main>
       </div>
 
