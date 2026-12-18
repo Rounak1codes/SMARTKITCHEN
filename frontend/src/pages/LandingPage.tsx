@@ -355,7 +355,7 @@ export const LandingPage: React.FC = () => {
             <div className="lp-roles">
               {ROLES.map((r, i) => (
                 <div key={r.name} className="lp-role" data-reveal style={{ ['--d' as string]: `${200 + i * 90}ms` }}>
-                  <h4>{r.name}</h4>
+                  <h3>{r.name}</h3>
                   <p>{r.body}</p>
                 </div>
               ))}

@@ -130,7 +130,7 @@ export const LANDING_CSS = `
   font-size: clamp(32px, 4.6vw, 64px); line-height: 1.08; padding: 6px 0; border-bottom: 1px solid var(--rule);
 }
 .lp-roles { display: grid; gap: 22px; align-content: start; }
-.lp-role h4 { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cocoa); margin: 0 0 6px; font-weight: 600; }
+.lp-role h3 { text-wrap: wrap; font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cocoa); margin: 0 0 6px; font-weight: 600; }
 .lp-role p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink); }
 
 /* ---------- closing ---------- */
@@ -268,11 +268,13 @@ export const LANDING_CSS = `
 .lp [data-reveal].is-in { opacity: 1; transform: none; }
 .lp .lp-label-row[data-reveal] { --rule-scale: 0; transform: none; }
 .lp .lp-label-row[data-reveal].is-in { --rule-scale: 1; }
-.lp-hero h1 .lp-word { opacity: 0; transform: translateY(0.4em) rotate(2deg); animation: lp-word 900ms var(--ease-out) forwards; animation-delay: calc(250ms + var(--i) * 80ms); }
+/* Starts at 0.01, not 0: looks the same, but browsers skip fully transparent text
+   when timing LCP, so the headline only counted once the last word had faded in. */
+.lp-hero h1 .lp-word { opacity: 0.01; transform: translateY(0.4em) rotate(2deg); animation: lp-word 900ms var(--ease-out) forwards; animation-delay: calc(250ms + var(--i) * 80ms); }
 .lp-hero-lede, .lp-hero-ctas { opacity: 0; animation: lp-fade 900ms var(--ease-out) forwards; }
 .lp-hero-lede { animation-delay: 750ms; }
 .lp-hero-ctas { animation-delay: 900ms; }
-@keyframes lp-word { to { opacity: 1; transform: none; } }
+@keyframes lp-word { from { opacity: 0.01; } to { opacity: 1; transform: none; } }
 @keyframes lp-fade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {

@@ -527,6 +527,39 @@ function stopTick(fn: (now: number) => void) {
   }
 }
 
+/* ---------- Setup queue: one object per idle slot ---------- */
+
+const setupQueue: Array<() => void> = [];
+let setupPending = false;
+
+function whenIdle(fn: () => void) {
+  // The timeout keeps the objects from waiting forever on a page that is never idle.
+  if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 700 });
+  else window.setTimeout(fn, 60);
+}
+
+function runNextSetup() {
+  setupPending = false;
+  setupQueue.shift()?.();
+  if (setupQueue.length) {
+    setupPending = true;
+    whenIdle(runNextSetup);
+  }
+}
+
+function queueSetup(job: () => void) {
+  setupQueue.push(job);
+  if (!setupPending) {
+    setupPending = true;
+    whenIdle(runNextSetup);
+  }
+}
+
+function cancelSetup(job: () => void) {
+  const i = setupQueue.indexOf(job);
+  if (i >= 0) setupQueue.splice(i, 1);
+}
+
 export default function Forkcast3D({ variant = 'fork', className = '', scrollTurn = false }: Forkcast3DProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -535,175 +568,190 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
+    // The heavy part (WebGL renderer, geometry, materials) waits for an idle slot
+    // after the page has painted, one object per slot. Mounting all four landing
+    // objects in one React commit made a ~400ms task (at 4x CPU slowdown) right
+    // when the headline was trying to paint.
+    const setup = (): (() => void) | undefined => {
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (!canvas || !ctx) return;
 
-    let gl: SharedGL;
-    try {
-      gl = acquireGL();
-    } catch {
-      setFailed(true);
-      return;
-    }
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const scene = new THREE.Scene();
-    const key = new THREE.DirectionalLight('#FFF1DE', 1.6);
-    key.position.set(3, 5, 6);
-    const rim = new THREE.DirectionalLight('#F7B48F', 1.1);
-    rim.position.set(-5, 2, -3);
-    scene.add(key, rim);
-
-    const mats = MATERIALS();
-    const object = BUILDERS[variant](mats);
-    const pivot = new THREE.Group();
-    pivot.add(object);
-    scene.add(pivot);
-
-    const isPhone = variant === 'phone';
-    const baseZ = variant === 'fork' ? 8.2 : isPhone ? 10.4 : 9;
-    const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-    camera.position.set(0, 0, baseZ);
-
-    let wPx = 1;
-    let hPx = 1;
-    // CSS size comes from ResizeObserver entries, which arrive after the browser's
-    // own layout. Calling getBoundingClientRect on mount forced a full-page layout
-    // per instance (~100ms across the landing page's four objects).
-    let cssW = 0;
-    let cssH = 0;
-    // Screen position is only needed for parallax and the scroll turn. Scrolling
-    // marks it stale; it is re-read once, in the next drawn frame, and only by
-    // instances that are on screen.
-    let rect = { left: 0, top: 0, width: 1, height: 1 };
-    let rectStale = true;
-    const readRect = () => {
-      rect = canvas.getBoundingClientRect();
-      rectStale = false;
-    };
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, renderScale());
-      wPx = Math.max(1, Math.round(cssW * dpr));
-      hPx = Math.max(1, Math.round(cssH * dpr));
-      canvas.width = wPx;
-      canvas.height = hPx;
-      camera.aspect = wPx / hPx;
-      // Keep the whole object in frame on tall, narrow containers.
-      camera.position.z = baseZ * Math.max(1, 0.9 / camera.aspect);
-      camera.updateProjectionMatrix();
-    };
-
-    // Pointer parallax (fine pointers only). Uses the cached rect, so moving the
-    // mouse never forces a layout.
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-    const fine = window.matchMedia('(pointer: fine)').matches;
-    const onPointer = (e: PointerEvent) => {
-      pointer.tx = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 + 200)));
-      pointer.ty = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 + 200)));
-    };
-    if (fine && !reduced) window.addEventListener('pointermove', onPointer, { passive: true });
-
-    let start = performance.now();
-    let lastPose = start;
-    const pose = (now: number) => {
-      if (rectStale) readRect();
-      const t = (now - start) / 1000;
-      const enter = reduced ? 1 : 1 - Math.pow(1 - Math.min(1, t / 1.1), 3); // ease-out entrance
-      // Frame-rate independent easing (same feel as 0.06 per frame at 60fps).
-      const k = 1 - Math.pow(1 - 0.06, Math.min(100, now - lastPose) / FRAME_MS);
-      lastPose = now;
-      pointer.x += (pointer.tx - pointer.x) * k;
-      pointer.y += (pointer.ty - pointer.y) * k;
-      // The phone sways less so its screen never turns away from the viewer.
-      const sway = reduced ? 0 : Math.sin(t * 0.55) * (isPhone ? 0.14 : 0.42);
-      const scroll = scrollTurn ? Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height))) : 0;
-      pivot.rotation.y = (isPhone ? 0 : -0.35) + sway + pointer.x * 0.35 + scroll * Math.PI * 0.9 - (1 - enter) * 0.9;
-      pivot.rotation.x = -0.1 + pointer.y * 0.18;
-      pivot.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.07;
-      pivot.scale.setScalar(0.82 + 0.18 * enter);
-    };
-    const draw = (now: number) => {
-      pose(now);
-      drawInto(gl, scene, camera, ctx, wPx, hPx);
-    };
-
-    let compiled = false;
-    let disposed = false;
-    let running = false;
-    let onScreen = false;
-    const onScroll = () => {
-      rectStale = true;
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    const sync = () => {
-      const should = compiled && onScreen && !document.hidden && !reduced;
-      if (should && !running) {
-        lastPose = performance.now();
-        startTick(draw);
+      let gl: SharedGL;
+      try {
+        gl = acquireGL();
+      } catch {
+        setFailed(true);
+        return;
       }
-      if (!should && running) stopTick(draw);
-      running = should;
-    };
-    let seen = false;
-    const io = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      // Play the entrance when the object first scrolls into view, not while it's off screen.
-      if (onScreen && !seen) {
-        seen = true;
-        start = performance.now();
-      }
-      sync();
-    }, { rootMargin: '80px' });
-    const ro = new ResizeObserver(([entry]) => {
-      cssW = entry.contentRect.width;
-      cssH = entry.contentRect.height;
-      rectStale = true;
-      resize();
-      if (compiled && !running) draw(performance.now());
-    });
-    ro.observe(boxRef.current ?? canvas);
-    const onQuality = () => {
-      resize();
-      if (compiled && !running) draw(performance.now());
-    };
-    qualityListeners.add(onQuality);
-    document.addEventListener('visibilitychange', sync);
 
-    // Wait for the reflection map (materials compile differently with one), then
-    // compile this scene's shaders without blocking, fade in and start the entrance.
-    gl.env
-      .then((env) => {
-        if (disposed) return;
-        scene.environment = env;
-        return gl.renderer.compileAsync(scene, camera).catch(() => undefined);
-      })
-      .then(() => {
-        if (disposed) return;
-        compiled = true;
-        start = performance.now();
-        draw(start);
-        setReady(true);
-        io.observe(canvas);
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const scene = new THREE.Scene();
+      const key = new THREE.DirectionalLight('#FFF1DE', 1.6);
+      key.position.set(3, 5, 6);
+      const rim = new THREE.DirectionalLight('#F7B48F', 1.1);
+      rim.position.set(-5, 2, -3);
+      scene.add(key, rim);
+
+      const mats = MATERIALS();
+      const object = BUILDERS[variant](mats);
+      const pivot = new THREE.Group();
+      pivot.add(object);
+      scene.add(pivot);
+
+      const isPhone = variant === 'phone';
+      const baseZ = variant === 'fork' ? 8.2 : isPhone ? 10.4 : 9;
+      const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+      camera.position.set(0, 0, baseZ);
+
+      let wPx = 1;
+      let hPx = 1;
+      // CSS size comes from ResizeObserver entries, which arrive after the browser's
+      // own layout. Calling getBoundingClientRect on mount forced a full-page layout
+      // per instance (~100ms across the landing page's four objects).
+      let cssW = 0;
+      let cssH = 0;
+      // Screen position is only needed for parallax and the scroll turn. Scrolling
+      // marks it stale; it is re-read once, in the next drawn frame, and only by
+      // instances that are on screen.
+      let rect = { left: 0, top: 0, width: 1, height: 1 };
+      let rectStale = true;
+      const readRect = () => {
+        rect = canvas.getBoundingClientRect();
+        rectStale = false;
+      };
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, renderScale());
+        wPx = Math.max(1, Math.round(cssW * dpr));
+        hPx = Math.max(1, Math.round(cssH * dpr));
+        canvas.width = wPx;
+        canvas.height = hPx;
+        camera.aspect = wPx / hPx;
+        // Keep the whole object in frame on tall, narrow containers.
+        camera.position.z = baseZ * Math.max(1, 0.9 / camera.aspect);
+        camera.updateProjectionMatrix();
+      };
+
+      // Pointer parallax (fine pointers only). Uses the cached rect, so moving the
+      // mouse never forces a layout.
+      const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+      const fine = window.matchMedia('(pointer: fine)').matches;
+      const onPointer = (e: PointerEvent) => {
+        pointer.tx = Math.max(-1, Math.min(1, (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2 + 200)));
+        pointer.ty = Math.max(-1, Math.min(1, (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2 + 200)));
+      };
+      if (fine && !reduced) window.addEventListener('pointermove', onPointer, { passive: true });
+
+      let start = performance.now();
+      let lastPose = start;
+      const pose = (now: number) => {
+        if (rectStale) readRect();
+        const t = (now - start) / 1000;
+        const enter = reduced ? 1 : 1 - Math.pow(1 - Math.min(1, t / 1.1), 3); // ease-out entrance
+        // Frame-rate independent easing (same feel as 0.06 per frame at 60fps).
+        const k = 1 - Math.pow(1 - 0.06, Math.min(100, now - lastPose) / FRAME_MS);
+        lastPose = now;
+        pointer.x += (pointer.tx - pointer.x) * k;
+        pointer.y += (pointer.ty - pointer.y) * k;
+        // The phone sways less so its screen never turns away from the viewer.
+        const sway = reduced ? 0 : Math.sin(t * 0.55) * (isPhone ? 0.14 : 0.42);
+        const scroll = scrollTurn ? Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height))) : 0;
+        pivot.rotation.y = (isPhone ? 0 : -0.35) + sway + pointer.x * 0.35 + scroll * Math.PI * 0.9 - (1 - enter) * 0.9;
+        pivot.rotation.x = -0.1 + pointer.y * 0.18;
+        pivot.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.07;
+        pivot.scale.setScalar(0.82 + 0.18 * enter);
+      };
+      const draw = (now: number) => {
+        pose(now);
+        drawInto(gl, scene, camera, ctx, wPx, hPx);
+      };
+
+      let compiled = false;
+      let disposed = false;
+      let running = false;
+      let onScreen = false;
+      const onScroll = () => {
+        rectStale = true;
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      const sync = () => {
+        const should = compiled && onScreen && !document.hidden && !reduced;
+        if (should && !running) {
+          lastPose = performance.now();
+          startTick(draw);
+        }
+        if (!should && running) stopTick(draw);
+        running = should;
+      };
+      let seen = false;
+      const io = new IntersectionObserver(([entry]) => {
+        onScreen = entry.isIntersecting;
+        // Play the entrance when the object first scrolls into view, not while it's off screen.
+        if (onScreen && !seen) {
+          seen = true;
+          start = performance.now();
+        }
         sync();
+      }, { rootMargin: '80px' });
+      const ro = new ResizeObserver(([entry]) => {
+        cssW = entry.contentRect.width;
+        cssH = entry.contentRect.height;
+        rectStale = true;
+        resize();
+        if (compiled && !running) draw(performance.now());
       });
+      ro.observe(boxRef.current ?? canvas);
+      const onQuality = () => {
+        resize();
+        if (compiled && !running) draw(performance.now());
+      };
+      qualityListeners.add(onQuality);
+      document.addEventListener('visibilitychange', sync);
 
+      // Wait for the reflection map (materials compile differently with one), then
+      // compile this scene's shaders without blocking, fade in and start the entrance.
+      gl.env
+        .then((env) => {
+          if (disposed) return;
+          scene.environment = env;
+          return gl.renderer.compileAsync(scene, camera).catch(() => undefined);
+        })
+        .then(() => {
+          if (disposed) return;
+          compiled = true;
+          start = performance.now();
+          draw(start);
+          setReady(true);
+          io.observe(canvas);
+          sync();
+        });
+
+      return () => {
+        disposed = true;
+        stopTick(draw);
+        io.disconnect();
+        ro.disconnect();
+        qualityListeners.delete(onQuality);
+        document.removeEventListener('visibilitychange', sync);
+        window.removeEventListener('pointermove', onPointer);
+        window.removeEventListener('scroll', onScroll);
+        object.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (mesh.isMesh) mesh.geometry.dispose();
+        });
+        Object.values(mats).forEach((mat) => mat.dispose());
+        object.userData.dispose?.();
+        releaseGL();
+      };
+    };
+    let teardown: (() => void) | undefined;
+    const job = () => {
+      teardown = setup();
+    };
+    queueSetup(job);
     return () => {
-      disposed = true;
-      stopTick(draw);
-      io.disconnect();
-      ro.disconnect();
-      qualityListeners.delete(onQuality);
-      document.removeEventListener('visibilitychange', sync);
-      window.removeEventListener('pointermove', onPointer);
-      window.removeEventListener('scroll', onScroll);
-      object.traverse((o) => {
-        const mesh = o as THREE.Mesh;
-        if (mesh.isMesh) mesh.geometry.dispose();
-      });
-      Object.values(mats).forEach((mat) => mat.dispose());
-      object.userData.dispose?.();
-      releaseGL();
+      cancelSetup(job);
+      teardown?.();
     };
   }, [variant, scrollTurn]);
 

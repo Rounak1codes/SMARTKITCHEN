@@ -3,6 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { AuthProvider, useAuth, type UserRole } from './context/AuthContext';
 import { AppLayout } from './components/Layout/AppLayout';
 import { ForkcastLogo } from './components/ui/Logo';
+// The landing page is the first screen most visitors see, so it ships with the main
+// bundle instead of waiting for a second download.
+import { LandingPage } from './pages/LandingPage';
 
 // Lazy-loaded route components
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
@@ -22,7 +25,6 @@ const LoginPage = lazy(() => import('./pages/LoginPage').then(m => ({ default: m
 const SignupPage = lazy(() => import('./pages/SignupPage').then(m => ({ default: m.SignupPage })));
 const ForbiddenPage = lazy(() => import('./pages/ForbiddenPage').then(m => ({ default: m.ForbiddenPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
-const LandingPage = lazy(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })));
 
 const RouteLoadingFallback = () => (
   <div role="status" className="flex flex-col items-center justify-center min-h-[60vh] gap-4 text-sm text-cream-600">
