@@ -5,8 +5,13 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
 from backend.app.models.inventory import Item
+from backend.app.models.forecast import ForecastRun, ItemForecast
 from backend.app.schemas.forecast import ForecastResponse, RetrainResponse
-from backend.app.services.forecasting_service import forecast_item_demand, forecast_items_batch
+from backend.app.services.forecasting_service import (
+    forecast_item_demand,
+    forecast_items_batch,
+    invalidate_forecast_cache,
+)
 from backend.app.api.deps import get_current_user, require_roles, require_manager_or_admin
 from backend.app.models.user import User
 
@@ -77,13 +82,39 @@ def retrain_models(
     current_user: User = Depends(require_manager_or_admin)
 ):
     """
-    Triggers model retraining across active inventory items on historical transactions.
+    Retrains the models for every active item on its issue history and saves the result:
+    one ForecastRun per item (each model's MAE/RMSE and the winner) plus its 14 daily
+    predictions. Earlier runs are kept so predictions can later be compared with actuals.
     """
     items = db.query(Item).filter(Item.is_active == True).all()
-    count = 0
-    for it in items:
-        # Pre-computes or validates model fits
-        count += 1
+    invalidate_forecast_cache()  # retrain on current data, not a cached fit
+    results = forecast_items_batch(db, items, days_ahead=14)
+
+    for res in results:
+        # models_evaluation is always baseline, linear, random forest, gradient boosting.
+        (b, l, rf, gbr) = res.models_evaluation
+        run = ForecastRun(
+            item_id=res.item_id,
+            baseline_mae=b.mae, baseline_rmse=b.rmse,
+            linear_mae=l.mae, linear_rmse=l.rmse,
+            rf_mae=rf.mae, rf_rmse=rf.rmse,
+            gbr_mae=gbr.mae, gbr_rmse=gbr.rmse,
+            best_model=res.best_model.lower().replace(" ", "_"),
+            is_simulated=True,
+        )
+        run.predictions = [
+            ItemForecast(
+                item_id=res.item_id,
+                target_date=p.target_date,
+                predicted_demand=p.predicted_demand,
+                confidence_lower=p.confidence_lower,
+                confidence_upper=p.confidence_upper,
+            )
+            for p in res.forecast_points
+        ]
+        db.add(run)
+    db.commit()
+    count = len(results)
 
     return RetrainResponse(
         success=True,
