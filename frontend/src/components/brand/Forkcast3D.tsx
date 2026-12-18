@@ -299,17 +299,9 @@ function buildPhone(m: Mats): THREE.Group {
   const tex = new THREE.CanvasTexture(cvs);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const screenMat = new THREE.MeshStandardMaterial({
-    color: '#000000',
-    emissive: '#FFFFFF',
-    emissiveMap: tex,
-    emissiveIntensity: 1,
-    roughness: 0.06,
-    metalness: 0,
-    transparent: true,
-    map: tex, // alpha from the canvas trims the rounded corners
-    envMapIntensity: 0.35,
-  });
+  // Unlit: a lit, glossy screen caught the key light and room reflections at the
+  // end of each sway and turned white. The canvas alpha trims the rounded corners.
+  const screenMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, (W - 0.2) * (1004 / 480)), screenMat);
   screen.position.z = D / 2 + 0.02;
   g.add(screen);
