@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Check, Clock, Eye, EyeOff, Lock, Mail, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, Check, Clock, Eye, EyeOff, LogIn, ShieldCheck, UserRound, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ForkcastLogo } from '../components/ui/Logo';
 import { AUTH_CSS } from '../components/brand/authStyles';
@@ -187,32 +187,37 @@ export const LoginPage: React.FC = () => {
     <div className={`fc-auth ${signedIn ? 'is-signed-in' : ''}`}>
       <style>{AUTH_CSS}</style>
 
-      <section className="fc-auth-stage" aria-labelledby="fc-auth-headline">
+      <section className="fc-auth-stage is-phone" aria-labelledby="fc-auth-headline">
+        <div className="fc-auth-rings" aria-hidden="true" />
         <div className="fc-auth-stage-inner">
-          <Link to="/" className="fc-auth-brand" aria-label="Forkcast home">
-            <ForkcastLogo variant="dark" markSize={36} wordmarkClassName="text-[22px]" animated />
-          </Link>
-
-          <div className="fc-auth-object">
-            <Suspense fallback={null}>
-              <Forkcast3D variant="fork" className="w-full h-full" />
-            </Suspense>
-          </div>
+          <p className="fc-auth-kicker">Stock control for busy kitchens: every delivery tracked as a batch.</p>
 
           <div className="fc-auth-copy">
             <h2 id="fc-auth-headline" className="fc-auth-headline">
-              Oldest batch out first.
-              <span> Next week’s order, already forecast.</span>
+              Oldest batch
+              <span> out first.</span>
             </h2>
-            <p className="fc-auth-tagline">
-              Forkcast tracks every delivery as a batch, tells your team which one to use first, and forecasts what the
-              kitchen will need before it runs out.
-            </p>
+          </div>
+
+          <div className="fc-auth-object">
+            <Suspense fallback={null}>
+              <Forkcast3D variant="phone" className="w-full h-full" />
+            </Suspense>
           </div>
         </div>
       </section>
 
       <main className="fc-auth-panel">
+        <div className="fc-auth-topbar">
+          <Link to="/" className="fc-auth-brand" aria-label="Forkcast home">
+            <ForkcastLogo markSize={32} wordmarkClassName="text-[22px]" animated />
+          </Link>
+          <Link to="/signup" className="fc-auth-toplink">
+            <UserRound size={18} aria-hidden="true" />
+            Create account
+          </Link>
+        </div>
+
         <div className="fc-auth-card">
           <header className="fc-auth-card-head">
             <h1>Sign in</h1>
@@ -240,9 +245,8 @@ export const LoginPage: React.FC = () => {
 
           <form onSubmit={handleSubmit} noValidate>
             <div className="fc-field">
-              <label htmlFor="staff-email">Work email</label>
-              <div className={`fc-input ${emailError ? 'has-error' : ''}`}>
-                <Mail className="fc-input-icon" size={17} aria-hidden="true" />
+              <label htmlFor="staff-email" className="fc-sr">Work email</label>
+              <div className={`fc-input no-icon ${emailError ? 'has-error' : ''}`}>
                 <input
                   ref={emailInputRef}
                   id="staff-email"
@@ -254,7 +258,7 @@ export const LoginPage: React.FC = () => {
                     setEmail(e.target.value);
                     if (emailError) setEmailError(null);
                   }}
-                  placeholder="you@yourkitchen.org"
+                  placeholder="Work email"
                   autoComplete="username email"
                   aria-invalid={!!emailError}
                   aria-describedby={emailError ? 'email-error' : undefined}
@@ -264,14 +268,8 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <div className="fc-field">
-              <div className="fc-field-row">
-                <label htmlFor="staff-password">Password</label>
-                <button type="button" className="fc-link-btn" onClick={() => openModal('forgot')}>
-                  Forgot password?
-                </button>
-              </div>
-              <div className={`fc-input ${passwordError ? 'has-error' : ''}`}>
-                <Lock className="fc-input-icon" size={17} aria-hidden="true" />
+              <label htmlFor="staff-password" className="fc-sr">Password</label>
+              <div className={`fc-input no-icon ${passwordError ? 'has-error' : ''}`}>
                 <input
                   ref={passwordInputRef}
                   id="staff-password"
@@ -284,6 +282,7 @@ export const LoginPage: React.FC = () => {
                   }}
                   onKeyDown={trackCapsLock}
                   onKeyUp={trackCapsLock}
+                  placeholder="Password"
                   autoComplete="current-password"
                   aria-invalid={!!passwordError}
                   aria-describedby={passwordError ? 'password-error' : capsLockActive ? 'caps-note' : undefined}
@@ -305,6 +304,9 @@ export const LoginPage: React.FC = () => {
                 </p>
               )}
               {passwordError && errorLine(passwordError, 'password-error')}
+              <button type="button" className="fc-link-btn fc-forgot" onClick={() => openModal('forgot')}>
+                Forgot password?
+              </button>
             </div>
 
             <label className="fc-check">
@@ -345,6 +347,7 @@ export const LoginPage: React.FC = () => {
             {termsError && errorLine(termsError, 'terms-error')}
 
             <button type="submit" disabled={isLoading || signedIn} className="fc-submit">
+              {!isLoading && !signedIn && <LogIn size={18} aria-hidden="true" />}
               <span aria-live="polite">
                 {signedIn ? 'Opening your kitchen' : isLoading ? 'Checking your details' : 'Sign in'}
               </span>
@@ -356,15 +359,9 @@ export const LoginPage: React.FC = () => {
                   <span />
                   <span />
                 </span>
-              ) : (
-                <ArrowRight size={18} aria-hidden="true" className="fc-submit-arrow" />
-              )}
+              ) : null}
             </button>
           </form>
-
-          <p className="fc-auth-switch">
-            New kitchen, or joining with an invite code? <Link to="/signup">Create an account</Link>
-          </p>
 
           <p className="fc-auth-secure">
             <ShieldCheck size={15} aria-hidden="true" />
@@ -373,10 +370,12 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <footer className="fc-auth-footer">
-          <button type="button" onClick={() => openModal('terms')}>Terms</button>
-          <button type="button" onClick={() => openModal('privacy')}>Privacy</button>
-          <button type="button" onClick={() => openModal('support')}>Help</button>
           <span>© {new Date().getFullYear()} Forkcast</span>
+          <span className="fc-auth-footer-links">
+            <button type="button" onClick={() => openModal('support')}>Help</button>
+            <button type="button" onClick={() => openModal('terms')}>Terms</button>
+            <button type="button" onClick={() => openModal('privacy')}>Privacy</button>
+          </span>
         </footer>
       </main>
 

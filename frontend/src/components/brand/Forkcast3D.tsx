@@ -21,7 +21,7 @@ import { ForkcastLogoMark } from '../ui/Logo';
  * its own renderer and compiled the same shaders again, freezing the page for
  * ~650ms on load.
  */
-export type ForkcastObjectVariant = 'fork' | 'stack' | 'bars';
+export type ForkcastObjectVariant = 'fork' | 'stack' | 'bars' | 'phone';
 
 interface Forkcast3DProps {
   variant?: ForkcastObjectVariant;
@@ -138,10 +138,216 @@ function buildBars(m: Mats): THREE.Group {
   return g;
 }
 
+/* ---------- Phone: the Forkcast app on a handset (auth stage) ---------- */
+
+const FONT_D = "'Bricolage Grotesque Variable', 'Hanken Grotesk Variable', system-ui, sans-serif";
+const FONT_S = "'Hanken Grotesk Variable', system-ui, sans-serif";
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+/** Draws the app screen: this week's issues as bars, then the "use first" list. */
+function paintScreen(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  roundRect(ctx, 0, 0, W, H, 62);
+  ctx.clip();
+  ctx.fillStyle = '#15100C';
+  ctx.fillRect(0, 0, W, H);
+
+  // Top card (cream, like a receipt)
+  const cg = ctx.createLinearGradient(0, 0, 0, 470);
+  cg.addColorStop(0, '#FFFFFF');
+  cg.addColorStop(1, '#EFE4D4');
+  ctx.fillStyle = cg;
+  roundRect(ctx, 0, 0, W, 470, 46);
+  ctx.fill();
+
+  ctx.fillStyle = '#7A6A58';
+  ctx.font = `500 19px ${FONT_S}`;
+  ctx.fillText('Week 12–18 Dec', 36, 118);
+  ctx.fillStyle = '#22160F';
+  ctx.font = `italic 300 64px ${FONT_D}`;
+  ctx.fillText('1,284', 32, 186);
+  ctx.font = `500 20px ${FONT_S}`;
+  ctx.fillStyle = '#7A6A58';
+  ctx.fillText('kg issued', 210, 186);
+
+  const fills = [0.42, 0.55, 0.38, 0.7, 0.5, 0.82, 0.34];
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const bw = 40;
+  const gap = (W - 72 - bw * 7) / 6;
+  fills.forEach((f, i) => {
+    const x = 36 + i * (bw + gap);
+    const top = 220;
+    const h = 190;
+    ctx.fillStyle = '#FFFFFF';
+    roundRect(ctx, x, top, bw, h, 12);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(34,22,15,0.08)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const fh = h * f;
+    const fg = ctx.createLinearGradient(0, top + h - fh, 0, top + h);
+    fg.addColorStop(0, i === 5 ? '#FF6A3D' : '#F0563A');
+    fg.addColorStop(1, '#D93A2B');
+    ctx.fillStyle = fg;
+    roundRect(ctx, x + 4, top + h - fh, bw - 8, fh - 4, 9);
+    ctx.fill();
+    ctx.fillStyle = '#7A6A58';
+    ctx.font = `500 14px ${FONT_S}`;
+    ctx.fillText(days[i], x + 6, top + h + 26);
+  });
+  // forecast dashed line
+  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = 'rgba(34,22,15,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(30, 300);
+  ctx.lineTo(W - 30, 300);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Use-first list
+  ctx.fillStyle = '#F4ECDF';
+  ctx.font = `600 24px ${FONT_D}`;
+  ctx.fillText('Use first', 36, 532);
+  ctx.fillStyle = 'rgba(244,236,223,0.5)';
+  ctx.font = `500 16px ${FONT_S}`;
+  ctx.fillText('oldest batch on top', 36, 558);
+
+  const rows: [string, string, string, string][] = [
+    ['Whole milk', 'Batch 0412 · walk-in', '1 day', '#F0563A'],
+    ['Basmati rice', 'Batch 0388 · dry store', '6 days', '#C9955F'],
+    ['Chicken thighs', 'Batch 0415 · freezer', '9 days', '#C9955F'],
+  ];
+  rows.forEach(([name, meta, left, tone], i) => {
+    const y = 586 + i * 104;
+    ctx.fillStyle = i === 0 ? '#2C211A' : '#1F1813';
+    roundRect(ctx, 24, y, W - 48, 88, 22);
+    ctx.fill();
+    ctx.fillStyle = '#F4ECDF';
+    ctx.font = `600 21px ${FONT_S}`;
+    ctx.fillText(name, 48, y + 38);
+    ctx.fillStyle = 'rgba(244,236,223,0.5)';
+    ctx.font = `500 15px ${FONT_S}`;
+    ctx.fillText(meta, 48, y + 64);
+    ctx.font = `600 16px ${FONT_S}`;
+    const tw = ctx.measureText(left).width + 28;
+    ctx.fillStyle = tone;
+    roundRect(ctx, W - 48 - tw, y + 28, tw, 32, 16);
+    ctx.fill();
+    ctx.fillStyle = i === 0 ? '#FFFFFF' : '#22160F';
+    ctx.fillText(left, W - 48 - tw + 14, y + 50);
+  });
+
+  // Bottom nav with the coral "issue" button
+  ctx.fillStyle = 'rgba(244,236,223,0.28)';
+  [72, 150, W - 150, W - 72].forEach((x) => {
+    roundRect(ctx, x - 13, H - 92, 26, 26, 7);
+    ctx.fill();
+  });
+  ctx.lineWidth = 7;
+  const ring = ctx.createConicGradient(0, W / 2, H - 79);
+  ring.addColorStop(0, '#FF6A3D');
+  ring.addColorStop(0.5, '#F7B48F');
+  ring.addColorStop(1, '#FF6A3D');
+  ctx.strokeStyle = ring;
+  ctx.beginPath();
+  ctx.arc(W / 2, H - 79, 24, 0, Math.PI * 2);
+  ctx.stroke();
+  // home bar
+  ctx.fillStyle = 'rgba(244,236,223,0.6)';
+  roundRect(ctx, W / 2 - 70, H - 22, 140, 7, 4);
+  ctx.fill();
+  ctx.restore();
+
+  // Dynamic island
+  ctx.fillStyle = '#000000';
+  roundRect(ctx, W / 2 - 62, 24, 124, 36, 18);
+  ctx.fill();
+}
+
+function buildPhone(m: Mats): THREE.Group {
+  const g = new THREE.Group();
+  const W = 2.3;
+  const H = 4.7;
+  const D = 0.26;
+  const shell = new THREE.MeshStandardMaterial({ color: '#B8B2AA', roughness: 0.22, metalness: 0.85, envMapIntensity: 1.3 });
+  const glassBlack = new THREE.MeshStandardMaterial({ color: '#050404', roughness: 0.08, metalness: 0.2 });
+
+  const body = new THREE.Mesh(new RoundedBoxGeometry(W, H, D, 6, 0.3), shell);
+  g.add(body);
+  const front = new THREE.Mesh(new RoundedBoxGeometry(W - 0.06, H - 0.06, 0.04, 4, 0.27), glassBlack);
+  front.position.z = D / 2 - 0.005;
+  g.add(front);
+
+  // Side buttons
+  [[-1, 1.1, 0.42], [-1, 0.5, 0.42], [1, 0.8, 0.7]].forEach(([side, y, len]) => {
+    const b = new THREE.Mesh(new RoundedBoxGeometry(0.06, len, 0.1, 2, 0.025), shell);
+    b.position.set(side * (W / 2 + 0.01), y, 0);
+    g.add(b);
+  });
+
+  // Screen: canvas texture used as emissive, so it reads clearly but still catches reflections.
+  const cvs = document.createElement('canvas');
+  cvs.width = 480;
+  cvs.height = 1004;
+  const ctx = cvs.getContext('2d')!;
+  paintScreen(ctx, cvs.width, cvs.height);
+  const tex = new THREE.CanvasTexture(cvs);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const screenMat = new THREE.MeshStandardMaterial({
+    color: '#000000',
+    emissive: '#FFFFFF',
+    emissiveMap: tex,
+    emissiveIntensity: 1,
+    roughness: 0.06,
+    metalness: 0,
+    transparent: true,
+    map: tex, // alpha from the canvas trims the rounded corners
+    envMapIntensity: 0.35,
+  });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.2, (W - 0.2) * (1004 / 480)), screenMat);
+  screen.position.z = D / 2 + 0.02;
+  g.add(screen);
+  // Repaint once the brand fonts have loaded.
+  document.fonts?.ready.then(() => {
+    paintScreen(ctx, cvs.width, cvs.height);
+    tex.needsUpdate = true;
+  });
+
+  // A floating "use first" tag in front of the phone, the brand's coral accent.
+  const tag = new THREE.Group();
+  const tagBody = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.62, 0.14, 4, 0.07), m.cream);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), m.coral);
+  dot.position.set(-0.48, 0, 0.08);
+  const line1 = new THREE.Mesh(new RoundedBoxGeometry(0.72, 0.09, 0.03, 2, 0.04), m.chocolate);
+  line1.position.set(0.18, 0.1, 0.08);
+  const line2 = new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.09, 0.03, 2, 0.04), m.biscuit);
+  line2.position.set(0.06, -0.1, 0.08);
+  tag.add(tagBody, dot, line1, line2);
+  tag.position.set(1.3, -0.85, 0.8);
+  tag.rotation.set(0.08, -0.32, -0.1);
+  g.add(tag);
+
+  g.rotation.set(-0.06, 0.14, -0.26);
+  g.userData.dispose = () => {
+    shell.dispose();
+    glassBlack.dispose();
+    screenMat.dispose();
+    tex.dispose();
+  };
+  return g;
+}
+
 const BUILDERS: Record<ForkcastObjectVariant, (m: Mats) => THREE.Group> = {
   fork: buildFork,
   stack: buildStack,
   bars: buildBars,
+  phone: buildPhone,
 };
 
 /* ---------- One renderer for every instance on the page ---------- */
@@ -245,7 +451,8 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
     pivot.add(object);
     scene.add(pivot);
 
-    const baseZ = variant === 'fork' ? 8.2 : 9;
+    const isPhone = variant === 'phone';
+    const baseZ = variant === 'fork' ? 8.2 : isPhone ? 10.4 : 9;
     const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     camera.position.set(0, 0, baseZ);
 
@@ -281,9 +488,10 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
       const enter = reduced ? 1 : 1 - Math.pow(1 - Math.min(1, t / 1.1), 3); // ease-out entrance
       pointer.x += (pointer.tx - pointer.x) * 0.06;
       pointer.y += (pointer.ty - pointer.y) * 0.06;
-      const sway = reduced ? 0 : Math.sin(t * 0.55) * 0.42;
+      // The phone sways less so its screen never turns away from the viewer.
+      const sway = reduced ? 0 : Math.sin(t * 0.55) * (isPhone ? 0.14 : 0.42);
       const scroll = scrollTurn ? Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height))) : 0;
-      pivot.rotation.y = -0.35 + sway + pointer.x * 0.35 + scroll * Math.PI * 0.9 - (1 - enter) * 0.9;
+      pivot.rotation.y = (isPhone ? 0 : -0.35) + sway + pointer.x * 0.35 + scroll * Math.PI * 0.9 - (1 - enter) * 0.9;
       pivot.rotation.x = -0.1 + pointer.y * 0.18;
       pivot.position.y = reduced ? 0 : Math.sin(t * 0.9) * 0.07;
       pivot.scale.setScalar(0.82 + 0.18 * enter);
@@ -360,6 +568,7 @@ export default function Forkcast3D({ variant = 'fork', className = '', scrollTur
         if (mesh.isMesh) mesh.geometry.dispose();
       });
       Object.values(mats).forEach((mat) => mat.dispose());
+      object.userData.dispose?.();
       releaseGL();
     };
   }, [variant, scrollTurn]);
