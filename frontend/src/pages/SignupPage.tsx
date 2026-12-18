@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, Building2, Check, Eye, EyeOff, KeyRound, Lock, Mail, User } from 'lucide-react';
 import { apiFetch } from '../api/client';
@@ -33,16 +33,30 @@ export const SignupPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Must match validate_password_strength in backend/app/core/security.py. The old
+  // checklist accepted "number OR symbol", so passwords it showed as Strong were
+  // rejected by the server, and no account was created.
   const criteria = [
-    { ok: password.length >= 10, label: '10+ characters' },
-    { ok: /[A-Z]/.test(password), label: 'Uppercase letter' },
-    { ok: /[a-z]/.test(password), label: 'Lowercase letter' },
-    { ok: /[^A-Za-z]/.test(password), label: 'Number or symbol' },
+    { ok: password.length >= 10, label: '10+ characters', missing: 'at least 10 characters' },
+    { ok: /[A-Z]/.test(password), label: 'Uppercase letter', missing: 'an uppercase letter' },
+    { ok: /[a-z]/.test(password), label: 'Lowercase letter', missing: 'a lowercase letter' },
+    { ok: /[0-9]/.test(password), label: 'Number', missing: 'a number' },
+    { ok: /[!@#$%^&*()_+\-=[\]{}|;:,.<>?~/`'"\\]/.test(password), label: 'Symbol (!@#$…)', missing: 'a symbol such as ! @ # $ or %' },
   ];
   const strengthScore = criteria.filter((c) => c.ok).length;
-  const strengthLabel = strengthScore === 4 ? 'Strong' : strengthScore === 3 ? 'Good' : strengthScore >= 1 ? 'Weak' : '';
-  const strengthColor = strengthScore === 4 ? '#5C3B26' : strengthScore === 3 ? '#7A5137' : strengthScore === 2 ? '#C98912' : '#DF4F2E';
+  const allMet = strengthScore === criteria.length;
+  const strengthLabel = allMet ? 'Strong' : strengthScore === 4 ? 'Good' : strengthScore >= 1 ? 'Weak' : '';
+  const strengthColor = allMet ? '#5C3B26' : strengthScore === 4 ? '#7A5137' : strengthScore >= 2 ? '#C98912' : '#DF4F2E';
   const mismatch = confirmPassword.length > 0 && password !== confirmPassword;
+
+  // The error box sits above a long form; bring it into view so it can't be missed.
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!errorMessage || !errorRef.current) return;
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    errorRef.current.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+    errorRef.current.focus({ preventScroll: true });
+  }, [errorMessage]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,8 +70,9 @@ export const SignupPage: React.FC = () => {
       setErrorMessage('Enter a valid email address.');
       return;
     }
-    if (password.length < 10) {
-      setErrorMessage('Your password needs at least 10 characters.');
+    const unmet = criteria.filter((c) => !c.ok).map((c) => c.missing);
+    if (unmet.length) {
+      setErrorMessage(`Your password still needs ${unmet.join(', ')}.`);
       return;
     }
     if (password !== confirmPassword) {
@@ -75,7 +90,7 @@ export const SignupPage: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await apiFetch('/auth/signup', {
+      const res = await apiFetch<{ message?: string }>('/auth/signup', {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
@@ -85,7 +100,12 @@ export const SignupPage: React.FC = () => {
           invite_code: mode === 'join' ? inviteCode.trim() : undefined,
         }),
       });
-      navigate('/login?message=' + encodeURIComponent('Your account is ready. Sign in to continue.'));
+      // The server gives the same reply for new and already-registered emails (so the
+      // form can't reveal who has an account); the wording covers both cases.
+      const message =
+        res?.message ||
+        'If this email is new, your account is ready with the password you just chose. If it was already registered, its existing password still applies. Please sign in.';
+      navigate('/login?message=' + encodeURIComponent(message));
     } catch (err: any) {
       setErrorMessage(err.message || 'We couldn’t create the account. Check the details and try again.');
     } finally {
@@ -138,7 +158,7 @@ export const SignupPage: React.FC = () => {
           </header>
 
           {errorMessage && (
-            <div className="fc-auth-notice is-error" role="alert">
+            <div ref={errorRef} tabIndex={-1} className="fc-auth-notice is-error" role="alert">
               <AlertCircle size={16} aria-hidden="true" />
               <span>{errorMessage}</span>
             </div>
@@ -245,8 +265,8 @@ export const SignupPage: React.FC = () => {
               </div>
               <div id="pw-rules" className="mt-2.5">
                 <div className="flex items-center gap-3">
-                  <div className="flex-1 grid grid-cols-4 gap-1" aria-hidden="true">
-                    {[0, 1, 2, 3].map((i) => (
+                  <div className="flex-1 grid grid-cols-5 gap-1" aria-hidden="true">
+                    {criteria.map((_, i) => (
                       <span
                         key={i}
                         className="h-1.5 rounded-full transition-colors duration-component"

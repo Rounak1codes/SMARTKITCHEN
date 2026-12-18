@@ -60,7 +60,10 @@ _ROLE_ALIASES = {
 
 # Same reply whether or not the email is already registered, so signup can't be
 # used to discover who has an account.
-_GENERIC_SIGNUP_OK = "If this email is not already registered, your account is ready. Please sign in."
+_GENERIC_SIGNUP_OK = (
+    "If this email is new, your account is ready with the password you just chose. "
+    "If it was already registered, its existing password still applies. Please sign in."
+)
 
 
 @router.post("/signup", response_model=SignupResponse, status_code=status.HTTP_201_CREATED)
